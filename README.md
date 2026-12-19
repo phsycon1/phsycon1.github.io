@@ -1,2 +1,1 @@
-# phsycon1.github.io
-Portal TK Pelangi
+Portal Administrasi dan Pembayaran Sekolah TK / PAUD.

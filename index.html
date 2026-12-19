@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Portal Orang Tua - TK Pelangi Balikpapan Selatan</title>
+    <!-- PWA Meta Tags untuk Instalasi di HP Android -->
+    <meta name="theme-color" content="#059669">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TK Pelangi">
+    <link rel="manifest" href="./manifest.json">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS Client v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- SheetJS (XLSX) untuk Export Laporan Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        accent: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    },
+                    boxShadow: {
+                        'android': '0 2px 10px -2px rgba(15, 23, 42, 0.08), 0 1px 4px -1px rgba(15, 23, 42, 0.04)',
+                        'android-lg': '0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            overscroll-behavior-y: contain;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .screen-transition {
+            animation: slideFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes slideFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .ripple-btn {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.12s ease, background-color 0.2s ease;
+        }
+        .ripple-btn:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-4">
+
+    <!-- Container Utama Menyerupai Layar Aplikasi Android (otomatis melebar saat mode Admin di Laptop) -->
+    <div id="app-shell" class="w-full max-w-[430px] min-h-screen sm:min-h-[844px] sm:max-h-[880px] bg-slate-50 sm:rounded-[34px] sm:shadow-2xl sm:border-[6px] sm:border-slate-800 relative flex flex-col overflow-hidden transition-all duration-300">
+
+        <!-- Status Bar Simulasi Android -->
+        <div class="bg-emerald-700 text-white px-5 py-2 flex items-center justify-between text-[11px] font-medium select-none shrink-0 z-30">
+            <span id="status-clock">08:00</span>
+            <div class="flex items-center gap-1.5">
+                <span class="bg-emerald-800/80 px-1.5 py-0.5 rounded text-[10px] tracking-wide">4G+</span>
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3C7.79 3 3.7 4.41.38 7C4.41 12.06 7.89 16.37 12 21.5C16.08 16.42 19.58 12.07 23.62 7C20.32 4.41 16.22 3 12 3Z"/></svg>
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             LAYAR 1: LOGIN SCREEN (ORANG TUA & AKSES ADMIN)
+        ====================================================================== -->
+        <section id="screen-login" class="flex-1 flex flex-col bg-gradient-to-b from-emerald-600 via-emerald-600 to-slate-50 overflow-y-auto no-scrollbar">
+            <!-- Header Branding Sekolah (Ketuk logo 7x untuk membuka pengaturan Supabase) -->
+            <div class="pt-9 pb-8 px-6 text-center text-white">
+                <div id="school-logo-trigger" onclick="handleSecretLogoTap()" class="w-20 h-20 mx-auto bg-white rounded-3xl shadow-lg flex items-center justify-center mb-4 cursor-pointer select-none active:scale-95 transition-transform">
+                    <svg class="w-12 h-12 text-emerald-600" viewBox="0 0 64 64" fill="none">
+                        <circle cx="32" cy="32" r="28" fill="#ECFDF5"/>
+                        <path d="M18 38C18 28 24 20 32 20C40 20 46 28 46 38" stroke="#059669" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M23 38C23 31 27 25 32 25C37 25 41 31 41 38" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M28 38C28 34 30 30 32 30C34 30 36 34 36 38" stroke="#3B82F6" stroke-width="4" stroke-linecap="round"/>
+                        <circle cx="32" cy="44" r="4" fill="#059669"/>
+                    </svg>
+                </div>
+                <h1 class="font-display text-xl font-extrabold tracking-tight leading-snug">TK Pelangi Balikpapan Selatan</h1>
+                <p class="text-emerald-100 text-xs mt-1 font-medium">Portal Orang Tua & Administrasi Siswa</p>
+            </div>
+
+            <!-- Card Form Login -->
+            <div class="flex-1 bg-slate-50 rounded-t-[32px] px-6 pt-7 pb-8 shadow-android-lg flex flex-col justify-between">
+                <div>
+                    <div class="mb-5">
+                        <h2 class="font-display text-lg font-bold text-slate-800">Masuk Akun Wali Murid</h2>
+                        <p class="text-xs text-slate-500 mt-1">Gunakan ID Siswa atau Nomor HP terdaftar di sekolah.</p>
+                    </div>
+
+                    <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                        <div>
+                            <label for="login-username" class="block text-xs font-semibold text-slate-700 mb-1.5">ID Siswa / Nomor HP Orang Tua</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                                </span>
+                                <input type="text" id="login-username" required placeholder="Contoh: TK2026014 atau 0812..."
+                                    class="w-full pl-10 pr-4 py-3.5 bg-white border border-slate-200 rounded-2xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition shadow-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                </span>
+                                <input type="password" id="login-password" required placeholder="Masukkan kata sandi"
+                                    class="w-full pl-10 pr-11 py-3.5 bg-white border border-slate-200 rounded-2xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition shadow-sm">
+                                <button type="button" onclick="togglePasswordVisibility('login-password', this)" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="login-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+
+                        <button type="submit" id="btn-login-submit" class="ripple-btn w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-2xl text-sm shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2">
+                            <span>Masuk ke Portal</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Footer Login: Akses Admin / Bendahara -->
+                <div class="mt-8 pt-4 border-t border-slate-200/80 flex items-center justify-between">
+                    <span class="text-[11px] text-slate-400">Petugas Tata Usaha / Bendahara?</span>
+                    <button type="button" onclick="openAdminLoginModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200/80 hover:bg-slate-300/80 text-slate-700 text-xs font-semibold transition">
+                        <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        <span>Login Admin</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             LAYAR 2: DASHBOARD ORANG TUA MURID
+        ====================================================================== -->
+        <section id="screen-dashboard" class="hidden flex-1 flex flex-col bg-slate-50 overflow-y-auto no-scrollbar">
+            <!-- Top App Bar -->
+            <header class="bg-emerald-600 text-white px-5 pt-4 pb-6 rounded-b-[28px] shadow-md shrink-0">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center font-display font-bold text-base border border-white/25">
+                            <span id="dash-avatar-initial">A</span>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-emerald-100 font-medium">Assalamu'alaikum, Wali Murid</p>
+                            <h1 class="font-display text-base font-bold leading-tight">Ananda <span id="dash-nickname">Siswa</span></h1>
+                            <p id="dash-student-age" class="text-[11px] text-emerald-100/95 font-medium mt-0.5">Usia: -</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="handleLogout()" title="Keluar" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition flex items-center gap-1 text-xs font-medium">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                        <span>Keluar</span>
+                    </button>
+                </div>
+
+                <!-- Info Kelas & ID -->
+                <div class="bg-emerald-700/60 border border-emerald-500/40 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+                    <div>
+                        <span class="text-emerald-200 text-[11px]">TK Pelangi Balikpapan Selatan</span>
+                        <p id="dash-class" class="font-semibold text-white">Kelompok B - Bintang</p>
+                    </div>
+                    <span id="dash-student-id" class="px-2.5 py-1 rounded-lg bg-white/15 font-mono text-[11px] font-semibold">TK2026014</span>
+                </div>
+            </header>
+
+            <!-- Konten Utama Dashboard -->
+            <div class="px-4 -mt-3 pb-8 space-y-4 flex-1">
+                <!-- Banner Link Edit Biodata Siswa -->
+                <button type="button" onclick="navigateTo('screen-edit-profile')" class="ripple-btn w-full bg-white p-3.5 rounded-2xl shadow-android border border-slate-100 flex items-center justify-between text-left group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        </div>
+                        <div>
+                            <h2 class="text-xs font-bold text-slate-800 group-hover:text-emerald-700 transition">Edit Data Personal Siswa</h2>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Perbarui biodata anak, orang tua & kata sandi</p>
+                        </div>
+                    </div>
+                    <svg class="w-5 h-5 text-slate-400 group-hover:text-emerald-600 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+
+                <!-- Ringkasan Tagihan (2 Kartu) -->
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Kartu SPP Belum Dibayar -->
+                    <div class="bg-white p-3.5 rounded-2xl shadow-android border border-slate-100 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[11px] font-semibold text-slate-500">SPP Belum Bayar</span>
+                                <span id="dash-unpaid-count-badge" class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">0 Bln</span>
+                            </div>
+                            <p id="dash-unpaid-spp-total" class="font-display text-base font-extrabold text-rose-600">Rp 0</p>
+                        </div>
+                        <p id="dash-unpaid-spp-months" class="text-[10px] text-slate-400 mt-2 line-clamp-2">Semua SPP lunas</p>
+                    </div>
+
+                    <!-- Kartu Sisa Cicilan Uang Gedung -->
+                    <div class="bg-white p-3.5 rounded-2xl shadow-android border border-slate-100 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[11px] font-semibold text-slate-500">Sisa Uang Gedung</span>
+                                <span id="dash-building-percent" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">0%</span>
+                            </div>
+                            <p id="dash-building-remaining" class="font-display text-base font-extrabold text-slate-800">Rp 0</p>
+                        </div>
+                        <div class="mt-2">
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="dash-building-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                            <p id="dash-building-caption" class="text-[10px] text-slate-400 mt-1">Dari total Rp 0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rincian Administrasi (Tab SPP & Uang Gedung) -->
+                <div class="bg-white rounded-2xl shadow-android border border-slate-100 overflow-hidden">
+                    <div class="px-4 pt-3.5 pb-2 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-display text-sm font-bold text-slate-800">Rincian Administrasi</h3>
+                        <span class="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">Urut Bulan Awal → Akhir</span>
+                    </div>
+
+                    <!-- Segmented Tab Control -->
+                    <div class="p-2 bg-slate-50/80 border-b border-slate-100 grid grid-cols-2 gap-1.5">
+                        <button type="button" id="tab-btn-spp" onclick="switchDashboardTab('spp')" class="py-2 px-3 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-sm transition">
+                            Daftar SPP
+                        </button>
+                        <button type="button" id="tab-btn-building" onclick="switchDashboardTab('building')" class="py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition">
+                            Cicilan Uang Gedung
+                        </button>
+                    </div>
+
+                    <!-- Konten Tab 1: Daftar SPP (Terurut dari bulan terkecil ke terbesar) -->
+                    <div id="tab-content-spp" class="p-3.5 space-y-2.5">
+                        <!-- Diisi secara dinamis oleh renderSppList() -->
+                    </div>
+
+                    <!-- Konten Tab 2: Daftar Cicilan Uang Gedung -->
+                    <div id="tab-content-building" class="hidden p-3.5 space-y-3">
+                        <!-- Form Pengajuan Cicilan Uang Gedung Fleksibel -->
+                        <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-amber-900">Bayar Cicilan Uang Gedung</span>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Nominal Bebas</span>
+                            </div>
+                            <p class="text-[11px] text-amber-800/80 leading-relaxed">
+                                Masukkan nominal cicilan yang akan ditransfer untuk mendapatkan <strong>6 digit kode unik</strong> berita acara transfer.
+                            </p>
+                            <form onsubmit="handleCreateFlexibleBuildingInstallment(event)" class="space-y-2">
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-xs font-bold text-slate-500">Rp</span>
+                                    <input type="number" id="input-building-amount" min="10000" step="1000" required placeholder="Contoh: 500000"
+                                        class="w-full pl-9 pr-3 py-2.5 bg-white border border-amber-200 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                                <button type="submit" id="btn-generate-building-code" class="ripple-btn w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5">
+                                    <span>Buat Kode Unik Transfer</span>
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Riwayat / Daftar Pengajuan Cicilan Uang Gedung -->
+                        <div id="building-installments-list" class="space-y-2.5">
+                            <!-- Diisi secara dinamis oleh renderBuildingList() -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             LAYAR 3: EDIT DATA PERSONAL SISWA & UBAH PASSWORD
+        ====================================================================== -->
+        <section id="screen-edit-profile" class="hidden flex-1 flex flex-col bg-slate-50 overflow-y-auto no-scrollbar">
+            <!-- Top App Bar dengan Tombol Kembali -->
+            <header class="bg-white border-b border-slate-200 px-4 py-3.5 flex items-center gap-3 sticky top-0 z-20 shrink-0">
+                <button type="button" onclick="navigateTo('screen-dashboard')" class="p-2 -ml-1 rounded-xl hover:bg-slate-100 text-slate-700 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <div>
+                    <h1 class="font-display text-sm font-bold text-slate-800">Data Personal Siswa</h1>
+                    <p class="text-[11px] text-slate-500">TK Pelangi Balikpapan Selatan</p>
+                </div>
+            </header>
+
+            <form id="profile-form" onsubmit="saveStudentProfile(event)" class="p-4 pb-8 space-y-4">
+                <!-- Kelompok 1: Identitas Anak -->
+                <div class="bg-white p-4 rounded-2xl shadow-android border border-slate-100 space-y-3.5">
+                    <h2 class="font-display text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        Identitas Peserta Didik
+                    </h2>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Siswa</label>
+                        <input type="text" id="field-fullName" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Panggilan</label>
+                            <input type="text" id="field-nickname" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Anak Keberapa</label>
+                            <input type="number" min="1" id="field-childOrder" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tempat dan Tanggal Lahir</label>
+                        <input type="text" id="field-birthPlaceDate" required placeholder="Contoh: Balikpapan, 14 Mei 2020" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Agama</label>
+                        <select id="field-religion" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Islam">Islam</option>
+                            <option value="Kristen Protestan">Kristen Protestan</option>
+                            <option value="Katolik">Katolik</option>
+                            <option value="Hindu">Hindu</option>
+                            <option value="Buddha">Buddha</option>
+                            <option value="Khonghucu">Khonghucu</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Kelompok 2: Data Orang Tua & Alamat -->
+                <div class="bg-white p-4 rounded-2xl shadow-android border border-slate-100 space-y-3.5">
+                    <h2 class="font-display text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        Data Orang Tua & Domisili
+                    </h2>
+
+                    <div class="grid grid-cols-1 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Ayah</label>
+                            <input type="text" id="field-fatherName" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Pekerjaan Ayah</label>
+                            <input type="text" id="field-fatherJob" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3 pt-1 border-t border-slate-100">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Ibu</label>
+                            <input type="text" id="field-motherName" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Pekerjaan Ibu</label>
+                            <input type="text" id="field-motherJob" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div class="pt-1 border-t border-slate-100">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
+                        <label>(RT, Kelurahan, Kecamatan)</label>
+                        <textarea id="field-address" rows="3" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    </div>
+                </div>
+
+                <!-- Kelompok 3: Ubah Kata Sandi (Opsional) -->
+                <div class="bg-white p-4 rounded-2xl shadow-android border border-slate-100 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display text-xs font-bold uppercase tracking-wider text-amber-700 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            Keamanan & Ubah Password
+                        </h2>
+                        <span class="text-[10px] text-slate-400">Opsional</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Kosongkan bagian ini jika tidak ingin mengganti password login.</p>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Password Lama</label>
+                        <input type="password" id="field-oldPassword" placeholder="Masukkan password saat ini" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru</label>
+                            <input type="password" id="field-newPassword" placeholder="Min. 4 karakter" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Konfirmasi Baru</label>
+                            <input type="password" id="field-confirmPassword" placeholder="Ulangi password" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-save-profile" class="ripple-btn w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-2xl text-sm shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    <span>Simpan Perubahan Data</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- =====================================================================
+             LAYAR 4: PANEL ADMIN / BENDAHARA SEKOLAH
+        ====================================================================== -->
+        <section id="screen-admin" class="hidden flex-1 flex flex-col bg-slate-50 overflow-y-auto no-scrollbar">
+            <!-- Header Admin -->
+            <header class="bg-slate-800 text-white px-5 md:px-8 pt-4 pb-5 rounded-b-[26px] shadow-md shrink-0">
+                <div class="flex items-center justify-between mb-3 gap-2">
+                    <div>
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">Panel Admin TU</span>
+                        <h1 class="font-display text-base md:text-lg font-bold mt-1">TK Pelangi Balikpapan Selatan</h1>
+                    </div>
+                    <div class="flex items-center gap-1.5 md:gap-2.5 shrink-0">
+                        <button type="button" id="btn-export-excel" onclick="exportAllDataToExcel()" title="Export Semua Data ke Excel"
+                            class="px-2.5 md:px-4 py-1.5 md:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <span>Export Excel</span>
+                        </button>
+                        <button type="button" onclick="handleLogout()" class="px-3 md:px-4 py-1.5 md:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition">
+                            Keluar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab Navigasi Admin -->
+                <div class="grid grid-cols-4 gap-1.5 md:gap-2 bg-slate-900/60 p-1.5 rounded-2xl mt-3 max-w-3xl">
+                    <button type="button" id="admin-tab-payments" onclick="switchAdminTab('payments')"
+                        class="py-2 px-1.5 rounded-xl text-[11px] md:text-xs font-bold bg-emerald-600 text-white transition flex items-center justify-center gap-1">
+                        <span>Update Bayar</span>
+                    </button>
+                    <button type="button" id="admin-tab-students" onclick="switchAdminTab('students')"
+                        class="py-2 px-1.5 rounded-xl text-[11px] md:text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1">
+                        <span>Daftar Siswa</span>
+                    </button>
+                    <button type="button" id="admin-tab-transactions" onclick="switchAdminTab('transactions')"
+                        class="py-2 px-1.5 rounded-xl text-[11px] md:text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1">
+                        <span>Riwayat Tx</span>
+                        <span id="admin-pending-badge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-extrabold">0</span>
+                    </button>
+                    <button type="button" id="admin-tab-add-student" onclick="switchAdminTab('add-student')"
+                        class="py-2 px-1.5 rounded-xl text-[11px] md:text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1">
+                        <span>+ Siswa Baru</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Konten Tab Admin 1: Update Status Pembayaran Siswa -->
+            <div id="admin-content-payments" class="p-4 md:p-6 pb-8 space-y-4">
+                <div class="bg-white p-4 rounded-2xl shadow-android border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label for="admin-student-select" class="text-xs md:text-sm font-bold text-slate-800">Pilih Siswa Terdaftar</label>
+                        <button type="button" onclick="loadAdminStudentList()" class="text-[11px] md:text-xs font-semibold text-emerald-600 hover:underline">Refresh</button>
+                    </div>
+                    <select id="admin-student-select" onchange="loadAdminStudentPayments(this.value)"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs md:text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="">-- Memuat daftar siswa... --</option>
+                    </select>
+                </div>
+
+                <div id="admin-payment-editor" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                    <!-- Daftar SPP Siswa Terpilih -->
+                    <div class="bg-white p-4 rounded-2xl shadow-android border border-slate-100 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="font-display text-xs md:text-sm font-bold text-slate-800">Tagihan SPP (Urut Awal → Akhir)</h2>
+                            <button type="button" onclick="generateSemester2SppForStudent()"
+                                class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[10px] md:text-[11px] font-bold transition">
+                                + Generate Sem. II (Jan–Jun)
+                            </button>
+                        </div>
+                        <div id="admin-spp-list" class="space-y-2"></div>
+                    </div>
+
+                    <!-- Daftar Cicilan Uang Gedung Siswa Terpilih -->
+                    <div class="bg-white p-4 rounded-2xl shadow-android border border-slate-100 space-y-3">
+                        <h2 class="font-display text-xs md:text-sm font-bold text-slate-800">Cicilan Uang Gedung</h2>
+                        <div id="admin-building-list" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Konten Tab Admin: Tabel Daftar Siswa Terdaftar & Status Aktif/Tidak Aktif -->
+            <div id="admin-content-students" class="hidden p-4 md:p-6 pb-8 space-y-4">
+                <div class="bg-white p-3.5 md:p-4 rounded-2xl shadow-android border border-slate-100 flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between">
+                    <div class="flex items-center gap-2 flex-1">
+                        <input type="text" id="admin-stu-table-search" oninput="renderAdminStudentsTable()"
+                            placeholder="Cari nama siswa, ID siswa, kelas, atau no. HP..."
+                            class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs md:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button type="button" onclick="loadAdminStudentList()" title="Refresh Data Siswa"
+                            class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="admin-stu-status-filter" onchange="renderAdminStudentsTable()"
+                            class="w-full md:w-52 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs md:text-sm font-semibold text-slate-700">
+                            <option value="all">Semua Status Siswa</option>
+                            <option value="active">Status: Aktif</option>
+                            <option value="inactive">Status: Tidak Aktif</option>
+                        </select>
+                        <span id="admin-stu-count-summary" class="px-2.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold shrink-0">0 Siswa</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-android border border-slate-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                    <th class="py-3 px-4">ID Siswa</th>
+                                    <th class="py-3 px-4">Nama Lengkap & Panggilan</th>
+                                    <th class="py-3 px-4">Kelompok Kelas</th>
+                                    <th class="py-3 px-4">No. HP Orang Tua</th>
+                                    <th class="py-3 px-4">Status</th>
+                                    <th class="py-3 px-4 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-students-table-body" class="divide-y divide-slate-100 text-xs text-slate-700">
+                                <tr><td colspan="6" class="py-6 text-center text-slate-400">Memuat data siswa...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Konten Tab Admin 2: Riwayat Transaksi Pembayaran (Urut Terbaru) -->
+            <div id="admin-content-transactions" class="hidden p-4 md:p-6 pb-8 space-y-4">
+                <div id="admin-pending-alert" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-xs text-amber-900 font-semibold">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
+                        <span id="admin-pending-alert-text">0 pembayaran menunggu verifikasi.</span>
+                    </div>
+                    <button type="button" onclick="document.getElementById('admin-tx-filter').value='pending'; renderAdminTransactionsList();"
+                        class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-bold shrink-0">
+                        Lihat Antrean
+                    </button>
+                </div>
+
+                <div class="bg-white p-3.5 md:p-4 rounded-2xl shadow-android border border-slate-100 flex flex-col md:flex-row gap-2.5">
+                    <div class="flex items-center gap-2 flex-1">
+                        <input type="text" id="admin-tx-search" oninput="renderAdminTransactionsList()"
+                            placeholder="Cari nama siswa, ID, atau 6 digit kode unik..."
+                            class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs md:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button type="button" onclick="loadAdminAllTransactions()" title="Refresh Transaksi"
+                            class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        </button>
+                    </div>
+                    <select id="admin-tx-filter" onchange="renderAdminTransactionsList()"
+                        class="w-full md:w-56 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs md:text-sm font-semibold text-slate-700">
+                        <option value="all">Semua Transaksi (Terbaru)</option>
+                        <option value="pending">Antrean Menunggu Verifikasi</option>
+                        <option value="spp">Khusus Pembayaran SPP</option>
+                        <option value="building">Khusus Cicilan Uang Gedung</option>
+                    </select>
+                </div>
+
+                <div id="admin-transactions-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <p class="text-xs text-slate-400 text-center py-6 col-span-full">Memuat riwayat transaksi...</p>
+                </div>
+            </div>
+
+            <!-- Konten Tab Admin 3: Tambah Siswa Baru (Satuan & Import Massal Excel) -->
+            <div id="admin-content-add-student" class="hidden p-4 md:p-6 pb-8 space-y-5">
+                <!-- Kartu Import Massal dari File Excel -->
+                <div class="bg-gradient-to-br from-emerald-50 to-teal-50/70 p-4 md:p-6 rounded-2xl shadow-android border border-emerald-200/80 space-y-3.5">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider">Import Massal</span>
+                                <h2 class="font-display text-xs md:text-sm font-bold text-emerald-950">Import Banyak Siswa dari Excel (.xlsx)</h2>
+                            </div>
+                            <p class="text-[11px] md:text-xs text-emerald-800/80 mt-1 leading-relaxed">
+                                Unduh template Excel terlebih dahulu, isi daftar siswa baru pada baris berikutnya, lalu unggah kembali untuk mendaftarkan semua siswa sekaligus beserta 12 bulan tagihan SPP (Jul–Jun).
+                            </p>
+                        </div>
+                        <button type="button" onclick="downloadStudentImportTemplate()"
+                            class="ripple-btn px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 shrink-0">
+                            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>Download Template Excel</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-white/90 p-3.5 rounded-xl border border-emerald-200/70 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                        <input type="file" id="excel-import-file" accept=".xlsx, .xls"
+                            class="flex-1 text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200 cursor-pointer">
+                        <button type="button" id="btn-import-excel-students" onclick="handleImportStudentsExcel()"
+                            class="ripple-btn px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                            <span>Upload & Import Siswa</span>
+                        </button>
+                    </div>
+
+                    <div id="excel-import-result" class="hidden p-3 rounded-xl text-xs font-medium"></div>
+                </div>
+
+                <!-- Form Registrasi Satuan -->
+                <form id="admin-add-student-form" onsubmit="handleAdminCreateStudent(event)" class="bg-white p-4 md:p-6 rounded-2xl shadow-android border border-slate-100 space-y-4">
+                    <h2 class="font-display text-xs md:text-sm font-bold uppercase tracking-wider text-emerald-700">Atau Input Siswa Baru Satu Per Satu</h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-3">
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">ID Siswa *</label>
+                                    <input type="text" id="new-stu-id" required placeholder="TK2026015" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Password Awal *</label>
+                                    <input type="text" id="new-stu-pass" required value="123456" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">No. HP Orang Tua *</label>
+                                    <input type="text" id="new-stu-phone" required placeholder="0812..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kelompok Kelas *</label>
+                                    <input type="text" id="new-stu-class" required placeholder="Kelompok A - Pelangi" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Lengkap Siswa *</label>
+                                <input type="text" id="new-stu-fullname" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Panggilan *</label>
+                                    <input type="text" id="new-stu-nickname" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Anak Keberapa</label>
+                                    <input type="number" id="new-stu-order" min="1" value="1" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tempat & Tgl Lahir</label>
+                                    <input type="text" id="new-stu-birth" placeholder="Balikpapan, 10 Jan 2021" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Agama</label>
+                                    <select id="new-stu-religion" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                        <option value="Islam">Islam</option>
+                                        <option value="Kristen Protestan">Kristen Protestan</option>
+                                        <option value="Katolik">Katolik</option>
+                                        <option value="Hindu">Hindu</option>
+                                        <option value="Buddha">Buddha</option>
+                                        <option value="Khonghucu">Khonghucu</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Ayah</label>
+                                    <input type="text" id="new-stu-father" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Pekerjaan Ayah</label>
+                                    <input type="text" id="new-stu-father-job" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Ibu</label>
+                                    <input type="text" id="new-stu-mother" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Pekerjaan Ibu</label>
+                                    <input type="text" id="new-stu-mother-job" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
+                                <textarea id="new-stu-address" rows="2" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"></textarea>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tarif SPP / Bulan (Rp)</label>
+                                    <input type="number" id="new-stu-spp-amount" required value="350000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Total Uang Gedung (Rp)</label>
+                                    <input type="number" id="new-stu-building-total" required value="3500000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-create-student" class="ripple-btn w-full md:w-auto md:px-8 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md">
+                        Simpan Siswa & Buat Tagihan SPP (Jul–Jun)
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             BOTTOM SHEET DETAIL PEMBAYARAN & KODE UNIK TRANSFER
+        ====================================================================== -->
+        <div id="detail-bottom-sheet" onclick="closeBottomSheet(event)" class="hidden absolute inset-0 z-40 bg-slate-900/60 backdrop-blur-[1px] flex items-end justify-center">
+            <div class="w-full bg-white rounded-t-[28px] p-5 shadow-2xl screen-transition" onclick="event.stopPropagation()">
+                <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4"></div>
+
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <div>
+                        <span id="sheet-category" class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Rincian Tagihan</span>
+                        <h3 id="sheet-title" class="font-display text-base font-extrabold text-slate-800 mt-0.5">SPP Bulan</h3>
+                    </div>
+                    <span id="sheet-status-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">Belum Bayar</span>
+                </div>
+
+                <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100 space-y-2 mb-3">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-500">Nominal Pembayaran</span>
+                        <span id="sheet-amount" class="font-display text-sm font-extrabold text-slate-800">Rp 0</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-500">Keterangan Waktu</span>
+                        <span id="sheet-date-info" class="font-semibold text-slate-700">-</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-500">Metode Bayar</span>
+                        <span id="sheet-method" class="font-semibold text-slate-700">-</span>
+                    </div>
+                </div>
+
+                <!-- Kotak Kode Unik 6 Digit untuk Berita Acara Transfer -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 mb-3 flex items-center justify-between">
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Kode Unik Berita Transfer</p>
+                        <p id="sheet-unique-code" class="font-mono text-lg font-extrabold tracking-widest text-emerald-900 mt-0.5">------</p>
+                    </div>
+                    <button type="button" onclick="copyUniqueCode()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                        Salin Kode
+                    </button>
+                </div>
+
+                <p class="text-[11px] text-slate-500 leading-relaxed mb-4">
+                    Cantumkan <strong>Kode Unik 6 Huruf</strong> di atas pada kolom <strong>Berita Acara / Catatan Transfer</strong> saat melakukan pembayaran SPP maupun Cicilan Uang Gedung <strong>TK Pelangi Balikpapan Selatan</strong>.
+                </p>
+
+                <div class="space-y-2">
+                    <button type="button" id="btn-pay-paycat" onclick="payWithPaycat()" class="hidden ripple-btn w-full py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-2xl text-xs shadow-md flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                        <span>Bayar Otomatis via PayCat (QRIS)</span>
+                    </button>
+                    <button type="button" id="btn-confirm-spp-transfer" onclick="confirmParentSppTransfer()" class="hidden ripple-btn w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-xs shadow-md flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>Konfirmasi Sudah Transfer SPP</span>
+                    </button>
+                    <button type="button" onclick="closeBottomSheet()" class="w-full py-3 bg-slate-800 text-white font-semibold rounded-2xl text-xs">
+                        Tutup Rincian
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             MODAL LOGIN ADMIN TU
+        ====================================================================== -->
+        <div id="admin-login-modal" class="hidden absolute inset-0 z-40 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+            <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl screen-transition">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-display text-base font-bold text-slate-800">Login Admin / Bendahara</h3>
+                    <button type="button" onclick="closeAdminLoginModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Masuk menggunakan akun Admin resmi yang terdaftar di Supabase Authentication.</p>
+                <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email Admin</label>
+                        <input type="email" id="admin-user-input" required placeholder="admin@tkpelangi.sch.id" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Password Admin</label>
+                        <input type="password" id="admin-pass-input" required placeholder="••••••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div id="admin-login-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium"></div>
+                    <button type="submit" id="btn-admin-login-submit" class="ripple-btn w-full py-3 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-xs shadow-md mt-2">
+                        Masuk Panel Admin
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             MODAL PENGATURAN KONEKSI SUPABASE & SKEMA SQL
+        ====================================================================== -->
+        <div id="supabase-modal" class="hidden absolute inset-0 z-40 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+            <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl max-h-[88vh] flex flex-col screen-transition">
+                <div class="flex items-center justify-between mb-3 shrink-0">
+                    <h3 class="font-display text-base font-bold text-slate-800">Konfigurasi Database Supabase</h3>
+                    <button type="button" onclick="closeSupabaseModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <div class="overflow-y-auto no-scrollbar space-y-3 text-xs flex-1 pr-0.5">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+                        <input type="url" id="sb-url-input" placeholder="https://xyzcompany.supabase.co" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Anon Public Key</label>
+                        <input type="text" id="sb-key-input" placeholder="eyJhbGciOiJIUzI1NiIs..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 space-y-2">
+                        <label class="block font-semibold text-slate-700">Notifikasi Telegram Bot (Opsional)</label>
+                        <input type="text" id="tg-bot-token-input" placeholder="Bot Token (dari @BotFather)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono">
+                        <div class="flex gap-1.5">
+                            <input type="text" id="tg-chat-id-input" placeholder="Chat ID / Group ID (mis. 123456789)" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono">
+                            <button type="button" onclick="sendTestTelegramNotification()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-[11px] shrink-0">
+                                Tes
+                            </button>
+                        </div>
+                        <p class="text-[10px] text-slate-400 leading-relaxed">Buat bot di <strong>@BotFather</strong>, tekan <em>Start</em> di bot Anda, lalu masukkan <strong>Bot Token</strong> &amp; <strong>Chat ID</strong> Admin/Grup Bendahara.</p>
+                    </div>
+                    <button type="button" onclick="saveSupabaseConfig()" class="ripple-btn w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-sm">
+                        Simpan & Hubungkan
+                    </button>
+
+                    <div class="pt-3 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-bold text-slate-700">Skema SQL Tabel Supabase</span>
+                            <button type="button" onclick="copySqlSchema()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold">
+                                Salin SQL
+                            </button>
+                        </div>
+                        <pre id="sql-schema-code" class="bg-slate-900 text-emerald-300 p-2.5 rounded-xl text-[10px] font-mono overflow-x-auto max-h-40 leading-relaxed"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             ANDROID SNACKBAR NOTIFICATION
+        ====================================================================== -->
+        <div id="android-snackbar" class="hidden absolute bottom-5 left-4 right-4 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between text-xs font-medium screen-transition">
+            <span id="snackbar-text">Pesan notifikasi</span>
+        </div>
+
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. KONFIGURASI SUPABASE, TELEGRAM BOT & STATE GLOBAL
+        // =========================================================================
+        const DEFAULT_SUPABASE_URL = "https://uvboeurcutqjxewcoaoj.supabase.co";
+        const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_o0kSJUyo7bxmAe93lcw60Q_RzsJ9yC_";
+        const DEFAULT_TG_BOT_TOKEN = "9270090612:AAFgIRJ1BX4kqbarnfFyiIGjPNeGXaZ_A2o";
+        const DEFAULT_TG_CHAT_ID = "8945664766";
+
+        let supabaseClient = null;
+        let isSupabaseConnected = false;
+        let currentStudentData = null;
+        let activeDetailContext = null;
+        let adminStudentsCache = [];
+        let adminSelectedStudentId = "";
+        let adminAllTransactionsCache = [];
+        let secretLogoTapCount = 0;
+        let secretLogoTapTimer = null;
+
+        const SQL_SCHEMA_TEMPLATE = `-- Jalankan di SQL Editor Supabase
+CREATE TABLE IF NOT EXISTS public.students (
+    student_id VARCHAR(30) PRIMARY KEY,
+    password TEXT NOT NULL,
+    phone VARCHAR(30),
+    class_name VARCHAR(100),
+    full_name VARCHAR(150) NOT NULL,
+    nickname VARCHAR(80),
+    birth_place_date VARCHAR(120),
+    religion VARCHAR(50),
+    child_order INT DEFAULT 1,
+    father_name VARCHAR(120),
+    father_job VARCHAR(120),
+    mother_name VARCHAR(120),
+    mother_job VARCHAR(120),
+    address TEXT,
+    total_building_fee NUMERIC DEFAULT 3500000,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.spp_payments (
+    id SERIAL PRIMARY KEY,
+    student_id VARCHAR(30) REFERENCES public.students(student_id) ON DELETE CASCADE,
+    month_label VARCHAR(50) NOT NULL,
+    amount NUMERIC NOT NULL,
+    status VARCHAR(20) DEFAULT 'unpaid',
+    paid_date VARCHAR(60),
+    method VARCHAR(60),
+    unique_code VARCHAR(6)
+);
+
+CREATE TABLE IF NOT EXISTS public.building_installments (
+    id SERIAL PRIMARY KEY,
+    student_id VARCHAR(30) REFERENCES public.students(student_id) ON DELETE CASCADE,
+    installment_label VARCHAR(80) NOT NULL,
+    amount NUMERIC NOT NULL,
+    status VARCHAR(20) DEFAULT 'pending',
+    paid_date VARCHAR(60),
+    method VARCHAR(60),
+    unique_code VARCHAR(6)
+);
+
+ALTER TABLE public.students ADD COLUMN IF NOT EXISTS total_building_fee NUMERIC DEFAULT 3500000;
+ALTER TABLE public.students ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;
+ALTER TABLE public.spp_payments ADD COLUMN IF NOT EXISTS unique_code VARCHAR(6);
+ALTER TABLE public.building_installments ADD COLUMN IF NOT EXISTS installment_label VARCHAR(80) DEFAULT 'Cicilan Uang Gedung';
+ALTER TABLE public.building_installments ADD COLUMN IF NOT EXISTS unique_code VARCHAR(6);
+
+ALTER TABLE public.students DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.spp_payments DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.building_installments DISABLE ROW LEVEL SECURITY;
+
+-- Segarkan schema cache PostgREST Supabase
+NOTIFY pgrst, 'reload schema';`;
+
+        // =========================================================================
+        // 2. INISIALISASI KONEKSI SUPABASE & TELEGRAM BOT
+        // =========================================================================
+        function initSupabase() {
+            const savedUrl = localStorage.getItem('tk_sb_url') || DEFAULT_SUPABASE_URL;
+            const savedKey = localStorage.getItem('tk_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
+            const savedTgToken = localStorage.getItem('tk_tg_bot_token') || DEFAULT_TG_BOT_TOKEN;
+            const savedTgChatId = localStorage.getItem('tk_tg_chat_id') || DEFAULT_TG_CHAT_ID;
+
+            const urlInput = document.getElementById('sb-url-input');
+            const keyInput = document.getElementById('sb-key-input');
+            const tgTokenInput = document.getElementById('tg-bot-token-input');
+            const tgChatIdInput = document.getElementById('tg-chat-id-input');
+            if (urlInput) urlInput.value = savedUrl;
+            if (keyInput) keyInput.value = savedKey;
+            if (tgTokenInput) tgTokenInput.value = savedTgToken;
+            if (tgChatIdInput) tgChatIdInput.value = savedTgChatId;
+
+            if (savedUrl && savedKey && window.supabase) {
+                try {
+                    supabaseClient = window.supabase.createClient(savedUrl, savedKey);
+                    isSupabaseConnected = true;
+                } catch (err) {
+                    console.error("Gagal inisialisasi Supabase:", err);
+                    isSupabaseConnected = false;
+                }
+            } else {
+                isSupabaseConnected = false;
+            }
+        }
+
+        async function sendTelegramNotification(title, message) {
+            const token = (localStorage.getItem('tk_tg_bot_token') || DEFAULT_TG_BOT_TOKEN || '').trim();
+            const chatId = (localStorage.getItem('tk_tg_chat_id') || DEFAULT_TG_CHAT_ID || '').trim();
+            if (!token || !chatId) {
+                return { ok: false, reason: "Bot Token atau Chat ID Telegram belum diisi." };
+            }
+
+            const text = `🔔 *${title}*\n\n${message}`;
+            const url = `https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`;
+
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: chatId,
+                        text: text,
+                        parse_mode: 'Markdown'
+                    })
+                });
+                const data = await res.json();
+                if (data && data.ok) {
+                    return { ok: true };
+                }
+                return { ok: false, reason: data?.description || "Gagal mengirim ke Telegram API." };
+            } catch (err) {
+                console.error("Telegram error:", err);
+                return { ok: false, reason: err.message || "Koneksi ke Telegram gagal." };
+            }
+        }
+
+        async function sendTestTelegramNotification() {
+            const token = (document.getElementById('tg-bot-token-input')?.value || '').trim();
+            const chatId = (document.getElementById('tg-chat-id-input')?.value || '').trim();
+
+            if (!token || !chatId) {
+                showSnackbar("Isi Bot Token dan Chat ID Telegram terlebih dahulu.");
+                return;
+            }
+
+            localStorage.setItem('tk_tg_bot_token', token);
+            localStorage.setItem('tk_tg_chat_id', chatId);
+
+            const result = await sendTelegramNotification(
+                "Tes Notifikasi TK Pelangi",
+                "Koneksi notifikasi pembayaran SPP & Cicilan Uang Gedung ke Telegram Admin berhasil terhubung!"
+            );
+
+            if (result.ok) {
+                showSnackbar("Notifikasi tes berhasil terkirim ke Telegram!");
+            } else {
+                showSnackbar(`Gagal Telegram: ${result.reason}`);
+            }
+        }
+
+        // =========================================================================
+        // 3. UTILITAS UMUM (FORMAT RUPIAH, USIA, KODE UNIK, SORTING BULAN)
+        // =========================================================================
+        function formatRupiah(num) {
+            return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+        }
+
+        function generateUniqueAlphaCode(existingCodes = new Set()) {
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            let code = '';
+            let attempts = 0;
+            do {
+                code = '';
+                for (let i = 0; i < 6; i++) {
+                    code += letters.charAt(Math.floor(Math.random() * letters.length));
+                }
+                attempts++;
+            } while (existingCodes.has(code) && attempts < 100);
+            existingCodes.add(code);
+            return code;
+        }
+
+        function calculateAgeFromBirthString(birthStr) {
+            if (!birthStr) return null;
+            const monthMap = {
+                'januari': 0, 'jan': 0, 'februari': 1, 'feb': 1, 'maret': 2, 'mar': 2,
+                'april': 3, 'apr': 3, 'mei': 4, 'juni': 5, 'jun': 5, 'juli': 6, 'jul': 6,
+                'agustus': 7, 'agu': 7, 'ags': 7, 'september': 8, 'sep': 8,
+                'oktober': 9, 'okt': 9, 'november': 10, 'nov': 10, 'desember': 11, 'des': 11
+            };
+            const lower = birthStr.toLowerCase();
+            const yearMatch = lower.match(/\b(20\d{2}|19\d{2})\b/);
+            if (!yearMatch) return null;
+            const year = parseInt(yearMatch[1], 10);
+
+            let month = 0;
+            for (const [name, idx] of Object.entries(monthMap)) {
+                if (lower.includes(name)) {
+                    month = idx;
+                    break;
+                }
+            }
+
+            const dayMatch = lower.match(/\b([0-2]?\d|3[01])\b/);
+            const day = dayMatch ? parseInt(dayMatch[1], 10) : 1;
+
+            const birthDate = new Date(year, month, day);
+            const now = new Date();
+            if (isNaN(birthDate.getTime()) || birthDate > now) return null;
+
+            let years = now.getFullYear() - birthDate.getFullYear();
+            let months = now.getMonth() - birthDate.getMonth();
+            if (now.getDate() < birthDate.getDate()) months--;
+            if (months < 0) {
+                years--;
+                months += 12;
+            }
+            return `${years} Tahun ${months} Bulan`;
+        }
+
+        function getSppMonthSortOrder(monthLabel) {
+            if (!monthLabel) return 999999;
+            const monthOrder = {
+                'januari': 1, 'februari': 2, 'maret': 3, 'april': 4,
+                'mei': 5, 'juni': 6, 'juli': 7, 'agustus': 8,
+                'september': 9, 'oktober': 10, 'november': 11, 'desember': 12
+            };
+            const lower = monthLabel.toLowerCase();
+            const yearMatch = lower.match(/\b(20\d{2})\b/);
+            const year = yearMatch ? parseInt(yearMatch[1], 10) : 2026;
+            let monthNum = 99;
+            for (const [name, idx] of Object.entries(monthOrder)) {
+                if (lower.includes(name)) {
+                    monthNum = idx;
+                    break;
+                }
+            }
+            return year * 100 + monthNum;
+        }
+
+        function sortSppAscending(sppList) {
+            return [...sppList].sort((a, b) => {
+                const labelA = a.month || a.month_label || '';
+                const labelB = b.month || b.month_label || '';
+                return getSppMonthSortOrder(labelA) - getSppMonthSortOrder(labelB);
+            });
+        }
+
+        function showSnackbar(message) {
+            const sb = document.getElementById('android-snackbar');
+            const txt = document.getElementById('snackbar-text');
+            if (!sb || !txt) return;
+            txt.textContent = message;
+            sb.classList.remove('hidden');
+            clearTimeout(window._sbTimer);
+            window._sbTimer = setTimeout(() => sb.classList.add('hidden'), 3200);
+        }
+
+        function navigateTo(screenId) {
+            ['screen-login', 'screen-dashboard', 'screen-edit-profile', 'screen-admin'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+
+            // Sesuaikan lebar container: melebar saat di Panel Admin pada layar laptop/desktop
+            const appShell = document.getElementById('app-shell');
+            if (appShell) {
+                if (screenId === 'screen-admin') {
+                    appShell.classList.remove('max-w-[430px]', 'sm:min-h-[844px]', 'sm:max-h-[880px]', 'sm:rounded-[34px]', 'sm:border-[6px]', 'sm:border-slate-800');
+                    appShell.classList.add('max-w-6xl', 'md:my-2', 'md:min-h-[85vh]', 'md:rounded-3xl', 'md:border', 'md:border-slate-200');
+                } else {
+                    appShell.classList.remove('max-w-6xl', 'md:my-2', 'md:min-h-[85vh]', 'md:rounded-3xl', 'md:border', 'md:border-slate-200');
+                    appShell.classList.add('max-w-[430px]', 'sm:min-h-[844px]', 'sm:max-h-[880px]', 'sm:rounded-[34px]', 'sm:border-[6px]', 'sm:border-slate-800');
+                }
+            }
+
+            const target = document.getElementById(screenId);
+            if (target) {
+                target.classList.remove('hidden');
+                target.classList.add('screen-transition');
+            }
+            if (screenId === 'screen-edit-profile') {
+                populateProfileForm();
+            }
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        function copyTextFallback(text, successMsg) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showSnackbar(successMsg)).catch(() => {
+                    execCopyCommand(text, successMsg);
+                });
+            } else {
+                execCopyCommand(text, successMsg);
+            }
+        }
+
+        function execCopyCommand(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showSnackbar(successMsg);
+            } catch (e) {
+                showSnackbar("Gagal menyalin teks.");
+            }
+            document.body.removeChild(ta);
+        }
+
+        // =========================================================================
+        // 4. PENGATURAN RAHASIA 7X KETUKAN LOGO & MODAL SUPABASE
+        // =========================================================================
+        function handleSecretLogoTap() {
+            secretLogoTapCount++;
+            clearTimeout(secretLogoTapTimer);
+            secretLogoTapTimer = setTimeout(() => {
+                secretLogoTapCount = 0;
+            }, 2500);
+
+            if (secretLogoTapCount >= 7) {
+                secretLogoTapCount = 0;
+                openSupabaseModal();
+            }
+        }
+
+        function openSupabaseModal() {
+            const schemaEl = document.getElementById('sql-schema-code');
+            if (schemaEl) schemaEl.textContent = SQL_SCHEMA_TEMPLATE;
+            document.getElementById('supabase-modal')?.classList.remove('hidden');
+        }
+
+        function closeSupabaseModal() {
+            document.getElementById('supabase-modal')?.classList.add('hidden');
+        }
+
+        function saveSupabaseConfig() {
+            const url = document.getElementById('sb-url-input').value.trim();
+            const key = document.getElementById('sb-key-input').value.trim();
+            const tgToken = (document.getElementById('tg-bot-token-input')?.value || '').trim();
+            const tgChatId = (document.getElementById('tg-chat-id-input')?.value || '').trim();
+
+            if (!url || !key) {
+                showSnackbar("URL dan Anon Public Key wajib diisi.");
+                return;
+            }
+
+            localStorage.setItem('tk_sb_url', url);
+            localStorage.setItem('tk_sb_key', key);
+            localStorage.setItem('tk_tg_bot_token', tgToken);
+            localStorage.setItem('tk_tg_chat_id', tgChatId);
+            initSupabase();
+            closeSupabaseModal();
+            showSnackbar("Konfigurasi Supabase & Telegram Bot berhasil disimpan!");
+        }
+
+        function copySqlSchema() {
+            copyTextFallback(SQL_SCHEMA_TEMPLATE, "Skema SQL Supabase berhasil disalin!");
+        }
+
+        // =========================================================================
+        // 5. AUTENTIKASI WALI MURID & PEMUATAN DATA DASHBOARD
+        // =========================================================================
+        async function handleLogin(event) {
+            event.preventDefault();
+            const errBox = document.getElementById('login-error-box');
+            const submitBtn = document.getElementById('btn-login-submit');
+            errBox.classList.add('hidden');
+
+            if (!isSupabaseConnected || !supabaseClient) {
+                errBox.textContent = "Koneksi database Supabase belum dikonfigurasi. Ketuk logo sekolah 7x untuk mengatur koneksi.";
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const identifier = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span>Memeriksa Akun...</span>';
+
+            try {
+                const { data: students, error } = await supabaseClient
+                    .from('students')
+                    .select('*')
+                    .or(`student_id.eq.${identifier},phone.eq.${identifier}`)
+                    .limit(1);
+
+                if (error) throw error;
+                if (!students || students.length === 0 || students[0].password !== password) {
+                    throw new Error("ID Siswa / Nomor HP atau kata sandi tidak sesuai.");
+                }
+
+                const stu = students[0];
+                if (stu.is_active === false) {
+                    throw new Error("Akun siswa ini berstatus Tidak Aktif. Hubungi Tata Usaha sekolah.");
+                }
+                await loadStudentFullData(stu);
+                navigateTo('screen-dashboard');
+                showSnackbar(`Selamat datang, Wali Murid Ananda ${stu.nickname || stu.full_name}!`);
+            } catch (err) {
+                errBox.textContent = err.message || "Gagal masuk ke portal.";
+                errBox.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<span>Masuk ke Portal</span><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>`;
+            }
+        }
+
+        async function loadStudentFullData(stuRow) {
+            const [{ data: sppRows, error: sppErr }, { data: bldRows, error: bldErr }] = await Promise.all([
+                supabaseClient.from('spp_payments').select('*').eq('student_id', stuRow.student_id),
+                supabaseClient.from('building_installments').select('*').eq('student_id', stuRow.student_id).order('id', { ascending: true })
+            ]);
+
+            if (sppErr) throw sppErr;
+            if (bldErr) throw bldErr;
+
+            const sortedSpp = sortSppAscending(sppRows || []).map(row => ({
+                dbId: row.id,
+                month: row.month_label,
+                amount: Number(row.amount) || 0,
+                status: row.status || 'unpaid',
+                paidDate: row.paid_date || '-',
+                method: row.method || '-',
+                uniqueCode: row.unique_code || '------'
+            }));
+
+            const mappedBld = (bldRows || []).map((row, idx) => ({
+                dbId: row.id,
+                title: row.installment_label || row.title || row.description || `Cicilan Gedung #${idx + 1}`,
+                amount: Number(row.amount) || 0,
+                status: row.status || 'pending',
+                paidDate: row.paid_date || '-',
+                method: row.method || '-',
+                uniqueCode: row.unique_code || '------'
+            }));
+
+            currentStudentData = {
+                id: stuRow.student_id,
+                phone: stuRow.phone || '',
+                className: stuRow.class_name || '-',
+                totalBuildingFee: Number(stuRow.total_building_fee) || 3500000,
+                profile: {
+                    fullName: stuRow.full_name || '',
+                    nickname: stuRow.nickname || '',
+                    birthPlaceDate: stuRow.birth_place_date || '',
+                    religion: stuRow.religion || 'Islam',
+                    childOrder: stuRow.child_order || 1,
+                    fatherName: stuRow.father_name || '',
+                    fatherJob: stuRow.father_job || '',
+                    motherName: stuRow.mother_name || '',
+                    motherJob: stuRow.mother_job || '',
+                    address: stuRow.address || ''
+                },
+                sppPayments: sortedSpp,
+                buildingInstallments: mappedBld
+            };
+
+            syncDashboardUI();
+        }
+
+        function syncDashboardUI() {
+            if (!currentStudentData) return;
+            const p = currentStudentData.profile;
+
+            document.getElementById('dash-avatar-initial').textContent = (p.nickname || p.fullName || 'S').charAt(0).toUpperCase();
+            document.getElementById('dash-nickname').textContent = p.nickname || p.fullName;
+            document.getElementById('dash-class').textContent = currentStudentData.className;
+            document.getElementById('dash-student-id').textContent = currentStudentData.id;
+
+            const ageText = calculateAgeFromBirthString(p.birthPlaceDate);
+            document.getElementById('dash-student-age').textContent = ageText ? `Usia: ${ageText}` : `TTL: ${p.birthPlaceDate || '-'}`;
+
+            // Ringkasan SPP Belum Lunas
+            const unpaidSpp = currentStudentData.sppPayments.filter(s => s.status !== 'paid');
+            const unpaidTotal = unpaidSpp.reduce((sum, s) => sum + s.amount, 0);
+            document.getElementById('dash-unpaid-count-badge').textContent = `${unpaidSpp.length} Bln`;
+            document.getElementById('dash-unpaid-spp-total').textContent = formatRupiah(unpaidTotal);
+            document.getElementById('dash-unpaid-spp-months').textContent = unpaidSpp.length > 0
+                ? unpaidSpp.slice(0, 3).map(s => s.month.split(' ')[0]).join(', ') + (unpaidSpp.length > 3 ? '...' : '')
+                : 'Semua tagihan SPP lunas';
+
+            // Ringkasan Cicilan Uang Gedung
+            const totalFee = currentStudentData.totalBuildingFee || 3500000;
+            const paidBuilding = currentStudentData.buildingInstallments
+                .filter(b => b.status === 'paid')
+                .reduce((sum, b) => sum + b.amount, 0);
+            const remainingBuilding = Math.max(0, totalFee - paidBuilding);
+            const pct = totalFee > 0 ? Math.min(100, Math.round((paidBuilding / totalFee) * 100)) : 0;
+
+            document.getElementById('dash-building-percent').textContent = `${pct}%`;
+            document.getElementById('dash-building-remaining').textContent = formatRupiah(remainingBuilding);
+            document.getElementById('dash-building-bar').style.width = `${pct}%`;
+            document.getElementById('dash-building-caption').textContent = `Dari total ${formatRupiah(totalFee)}`;
+
+            renderSppList();
+            renderBuildingList();
+        }
+
+        function switchDashboardTab(tab) {
+            const btnSpp = document.getElementById('tab-btn-spp');
+            const btnBld = document.getElementById('tab-btn-building');
+            const contentSpp = document.getElementById('tab-content-spp');
+            const contentBld = document.getElementById('tab-content-building');
+
+            if (tab === 'spp') {
+                btnSpp.className = 'py-2 px-3 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-sm transition';
+                btnBld.className = 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition';
+                contentSpp.classList.remove('hidden');
+                contentBld.classList.add('hidden');
+            } else {
+                btnBld.className = 'py-2 px-3 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-sm transition';
+                btnSpp.className = 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition';
+                contentBld.classList.remove('hidden');
+                contentSpp.classList.add('hidden');
+            }
+        }
+
+        function renderSppList() {
+            const container = document.getElementById('tab-content-spp');
+            if (!container || !currentStudentData) return;
+
+            if (currentStudentData.sppPayments.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Belum ada data tagihan SPP.</p>`;
+                return;
+            }
+
+            container.innerHTML = currentStudentData.sppPayments.map((item, idx) => {
+                let badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Belum Bayar</span>`;
+                if (item.status === 'paid') {
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Lunas</span>`;
+                } else if (item.status === 'pending') {
+                    badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Menunggu Verifikasi</span>`;
+                }
+
+                return `
+                    <div onclick="openPaymentDetail('spp', ${idx})" class="ripple-btn p-3 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-white hover:shadow-sm flex items-center justify-between cursor-pointer transition">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs font-bold text-slate-800">${item.month}</p>
+                                <span class="px-1.5 py-0.5 rounded bg-slate-200/80 font-mono text-[10px] font-bold text-slate-700">${item.uniqueCode}</span>
+                            </div>
+                            <p class="text-[11px] font-semibold text-slate-600 mt-0.5">${formatRupiah(item.amount)}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            ${badgeHtml}
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderBuildingList() {
+            const container = document.getElementById('building-installments-list');
+            if (!container || !currentStudentData) return;
+
+            if (currentStudentData.buildingInstallments.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Belum ada riwayat cicilan uang gedung.</p>`;
+                return;
+            }
+
+            container.innerHTML = currentStudentData.buildingInstallments.map((item, idx) => {
+                const isPaid = item.status === 'paid';
+                const badgeHtml = isPaid
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Lunas</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Menunggu Verifikasi</span>`;
+
+                return `
+                    <div onclick="openPaymentDetail('building', ${idx})" class="ripple-btn p-3 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-white hover:shadow-sm flex items-center justify-between cursor-pointer transition">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs font-bold text-slate-800">${item.title}</p>
+                                <span class="px-1.5 py-0.5 rounded bg-amber-100 font-mono text-[10px] font-bold text-amber-900">${item.uniqueCode}</span>
+                            </div>
+                            <p class="text-[11px] font-semibold text-slate-600 mt-0.5">${formatRupiah(item.amount)}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            ${badgeHtml}
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function handleCreateFlexibleBuildingInstallment(event) {
+            event.preventDefault();
+            if (!currentStudentData || !supabaseClient) return;
+
+            const amountInput = document.getElementById('input-building-amount');
+            const submitBtn = document.getElementById('btn-generate-building-code');
+            const nominal = parseInt(amountInput.value, 10);
+
+            if (!nominal || nominal < 10000) {
+                showSnackbar("Masukkan nominal cicilan minimal Rp 10.000.");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Membuat Kode Unik...";
+
+            try {
+                const existingCodes = new Set([
+                    ...currentStudentData.sppPayments.map(s => s.uniqueCode),
+                    ...currentStudentData.buildingInstallments.map(b => b.uniqueCode)
+                ]);
+                const newUniqueCode = generateUniqueAlphaCode(existingCodes);
+                const nextNumber = currentStudentData.buildingInstallments.length + 1;
+                const label = `Cicilan Gedung #${nextNumber}`;
+                const todayStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+                let insertRes = await supabaseClient
+                    .from('building_installments')
+                    .insert([{
+                        student_id: currentStudentData.id,
+                        installment_label: label,
+                        amount: nominal,
+                        status: 'pending',
+                        paid_date: `Diajukan ${todayStr}`,
+                        method: 'Transfer Bank',
+                        unique_code: newUniqueCode
+                    }])
+                    .select()
+                    .single();
+
+                // Fallback jika kolom 'installment_label' belum ada di schema cache tabel lama
+                if (insertRes.error && (insertRes.error.code === 'PGRST204' || (insertRes.error.message || '').includes('installment_label'))) {
+                    insertRes = await supabaseClient
+                        .from('building_installments')
+                        .insert([{
+                            student_id: currentStudentData.id,
+                            amount: nominal,
+                            status: 'pending',
+                            paid_date: `Diajukan ${todayStr}`,
+                            method: 'Transfer Bank',
+                            unique_code: newUniqueCode
+                        }])
+                        .select()
+                        .single();
+                }
+
+                if (insertRes.error) throw insertRes.error;
+                const data = insertRes.data;
+
+                currentStudentData.buildingInstallments.push({
+                    dbId: data.id,
+                    title: data.installment_label || data.title || label,
+                    amount: Number(data.amount),
+                    status: data.status,
+                    paidDate: data.paid_date,
+                    method: data.method,
+                    uniqueCode: data.unique_code
+                });
+
+                amountInput.value = '';
+                syncDashboardUI();
+                openPaymentDetail('building', currentStudentData.buildingInstallments.length - 1);
+                showSnackbar(`Kode Unik "${newUniqueCode}" berhasil dibuat!`);
+
+                sendTelegramNotification(
+                    `Pengajuan Cicilan Uang Gedung`,
+                    `Siswa: ${currentStudentData.profile.fullName} (${currentStudentData.id})\nNominal: ${formatRupiah(nominal)}\nKode Unik: \`${newUniqueCode}\``
+                );
+            } catch (err) {
+                console.error(err);
+                showSnackbar("Gagal membuat kode unik cicilan: " + err.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<span>Buat Kode Unik Transfer</span><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>`;
+            }
+        }
+
+        // =========================================================================
+        // 6. BOTTOM SHEET DETAIL & KONFIRMASI TRANSFER SPP
+        // =========================================================================
+        function openPaymentDetail(type, index) {
+            if (!currentStudentData) return;
+            activeDetailContext = { type, index };
+
+            const record = type === 'spp'
+                ? currentStudentData.sppPayments[index]
+                : currentStudentData.buildingInstallments[index];
+            if (!record) return;
+
+            document.getElementById('sheet-category').textContent = type === 'spp' ? 'Rincian Tagihan SPP' : 'Rincian Cicilan Uang Gedung';
+            document.getElementById('sheet-title').textContent = type === 'spp' ? `SPP ${record.month}` : record.title;
+            document.getElementById('sheet-amount').textContent = formatRupiah(record.amount);
+            document.getElementById('sheet-date-info').textContent = record.paidDate || '-';
+            document.getElementById('sheet-method').textContent = record.method || '-';
+            document.getElementById('sheet-unique-code').textContent = record.uniqueCode || '------';
+
+            const badge = document.getElementById('sheet-status-badge');
+            const confirmBtn = document.getElementById('btn-confirm-spp-transfer');
+            const paycatBtn = document.getElementById('btn-pay-paycat');
+
+            if (record.status === 'paid') {
+                badge.textContent = 'Lunas';
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+                confirmBtn.classList.add('hidden');
+                if (paycatBtn) paycatBtn.classList.add('hidden');
+            } else if (record.status === 'pending') {
+                badge.textContent = 'Menunggu Verifikasi';
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+                confirmBtn.classList.add('hidden');
+                if (paycatBtn) paycatBtn.classList.remove('hidden');
+            } else {
+                badge.textContent = 'Belum Bayar';
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
+                if (paycatBtn) paycatBtn.classList.remove('hidden');
+                if (type === 'spp') {
+                    confirmBtn.classList.remove('hidden');
+                } else {
+                    confirmBtn.classList.add('hidden');
+                }
+            }
+
+            document.getElementById('detail-bottom-sheet').classList.remove('hidden');
+        }
+
+        function closeBottomSheet(event) {
+            if (event && event.target !== event.currentTarget) return;
+            const sheet = document.getElementById('detail-bottom-sheet');
+            if (sheet) sheet.classList.add('hidden');
+            activeDetailContext = null;
+        }
+
+        function copyUniqueCode() {
+            const codeEl = document.getElementById('sheet-unique-code');
+            const code = codeEl ? codeEl.textContent.trim() : '';
+            if (!code || code === '------') {
+                showSnackbar('Kode unik belum tersedia.');
+                return;
+            }
+            copyTextFallback(code, `Kode unik "${code}" berhasil disalin!`);
+        }
+
+        async function payWithPaycat() {
+            if (!activeDetailContext || !currentStudentData) return;
+            const { type, index } = activeDetailContext;
+            const record = type === 'spp'
+                ? currentStudentData.sppPayments[index]
+                : currentStudentData.buildingInstallments[index];
+            if (!record) return;
+
+            const btn = document.getElementById('btn-pay-paycat');
+            if (!btn) return;
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span>Membuat Tagihan QRIS...</span>';
+
+            try {
+                const res = await fetch('/api/create-payment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        order_id: record.uniqueCode,
+                        amount: record.amount,
+                        customer_name: currentStudentData.profile.fullName || 'Wali Murid TK Pelangi',
+                        description: type === 'spp' ? `SPP ${record.month}` : record.title
+                    })
+                });
+                const result = await res.json();
+
+                if (!res.ok || !result.ok) {
+                    throw new Error(result.message || 'Gagal terhubung ke PayCat.');
+                }
+
+                if (result.payment_url) {
+                    window.open(result.payment_url, '_blank');
+                    showSnackbar('Halaman pembayaran PayCat dibuka!');
+                } else {
+                    showSnackbar('Tagihan dibuat! Cek respons API PayCat.');
+                    console.log('Respons PayCat:', result.data);
+                }
+            } catch (err) {
+                console.error('PayCat error:', err);
+                showSnackbar('PayCat: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        async function confirmParentSppTransfer() {
+            if (!activeDetailContext || activeDetailContext.type !== 'spp' || !currentStudentData || !supabaseClient) return;
+            const record = currentStudentData.sppPayments[activeDetailContext.index];
+            if (!record) return;
+
+            const btn = document.getElementById('btn-confirm-spp-transfer');
+            btn.disabled = true;
+            btn.textContent = 'Mengirim Konfirmasi...';
+
+            try {
+                const todayStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                const { data, error } = await supabaseClient
+                    .from('spp_payments')
+                    .update({
+                        status: 'pending',
+                        paid_date: `Konfirmasi ${todayStr}`,
+                        method: 'Transfer Bank'
+                    })
+                    .eq('id', record.dbId)
+                    .select();
+
+                if (error) throw error;
+                if (!data || data.length === 0) throw new Error("Gagal memperbarui status SPP di database.");
+
+                record.status = 'pending';
+                record.paidDate = `Konfirmasi ${todayStr}`;
+                record.method = 'Transfer Bank';
+
+                syncDashboardUI();
+                closeBottomSheet();
+                showSnackbar(`Konfirmasi transfer SPP ${record.month} terkirim ke Bendahara!`);
+
+                sendTelegramNotification(
+                    `Konfirmasi Transfer SPP (${record.month})`,
+                    `Siswa: ${currentStudentData.profile.fullName} (${currentStudentData.id})\nNominal: ${formatRupiah(record.amount)}\nKode Unik: \`${record.uniqueCode}\``
+                );
+            } catch (err) {
+                console.error(err);
+                showSnackbar("Gagal mengirim konfirmasi: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>Konfirmasi Sudah Transfer SPP</span>`;
+            }
+        }
+
+        // =========================================================================
+        // 7. EDIT DATA PERSONAL SISWA & UBAH PASSWORD
+        // =========================================================================
+        function populateProfileForm() {
+            if (!currentStudentData) return;
+            const p = currentStudentData.profile;
+            document.getElementById('field-fullName').value = p.fullName || '';
+            document.getElementById('field-nickname').value = p.nickname || '';
+            document.getElementById('field-childOrder').value = p.childOrder || 1;
+            document.getElementById('field-birthPlaceDate').value = p.birthPlaceDate || '';
+            document.getElementById('field-religion').value = p.religion || 'Islam';
+            document.getElementById('field-fatherName').value = p.fatherName || '';
+            document.getElementById('field-fatherJob').value = p.fatherJob || '';
+            document.getElementById('field-motherName').value = p.motherName || '';
+            document.getElementById('field-motherJob').value = p.motherJob || '';
+            document.getElementById('field-address').value = p.address || '';
+
+            document.getElementById('field-oldPassword').value = '';
+            document.getElementById('field-newPassword').value = '';
+            document.getElementById('field-confirmPassword').value = '';
+        }
+
+        async function saveStudentProfile(event) {
+            event.preventDefault();
+            if (!currentStudentData || !supabaseClient) return;
+
+            const btn = document.getElementById('btn-save-profile');
+            const oldPass = document.getElementById('field-oldPassword').value;
+            const newPass = document.getElementById('field-newPassword').value;
+            const confirmPass = document.getElementById('field-confirmPassword').value;
+
+            const updatePayload = {
+                full_name: document.getElementById('field-fullName').value.trim(),
+                nickname: document.getElementById('field-nickname').value.trim(),
+                child_order: parseInt(document.getElementById('field-childOrder').value, 10) || 1,
+                birth_place_date: document.getElementById('field-birthPlaceDate').value.trim(),
+                religion: document.getElementById('field-religion').value,
+                father_name: document.getElementById('field-fatherName').value.trim(),
+                father_job: document.getElementById('field-fatherJob').value.trim(),
+                mother_name: document.getElementById('field-motherName').value.trim(),
+                mother_job: document.getElementById('field-motherJob').value.trim(),
+                address: document.getElementById('field-address').value.trim()
+            };
+
+            btn.disabled = true;
+            btn.textContent = "Menyimpan Perubahan...";
+
+            try {
+                if (oldPass || newPass || confirmPass) {
+                    if (newPass.length < 4) throw new Error("Password baru minimal 4 karakter.");
+                    if (newPass !== confirmPass) throw new Error("Konfirmasi password baru tidak cocok.");
+
+                    const { data: verifyRow, error: verifyErr } = await supabaseClient
+                        .from('students')
+                        .select('password')
+                        .eq('student_id', currentStudentData.id)
+                        .single();
+
+                    if (verifyErr) throw verifyErr;
+                    if (verifyRow.password !== oldPass) throw new Error("Password lama yang dimasukkan salah.");
+                    updatePayload.password = newPass;
+                }
+
+                const { data, error } = await supabaseClient
+                    .from('students')
+                    .update(updatePayload)
+                    .eq('student_id', currentStudentData.id)
+                    .select();
+
+                if (error) throw error;
+                if (!data || data.length === 0) {
+                    throw new Error("Perubahan tidak tersimpan. Periksa izin akses tabel Supabase (RLS).");
+                }
+
+                currentStudentData.profile = {
+                    fullName: updatePayload.full_name,
+                    nickname: updatePayload.nickname,
+                    childOrder: updatePayload.child_order,
+                    birthPlaceDate: updatePayload.birth_place_date,
+                    religion: updatePayload.religion,
+                    fatherName: updatePayload.father_name,
+                    fatherJob: updatePayload.father_job,
+                    motherName: updatePayload.mother_name,
+                    motherJob: updatePayload.mother_job,
+                    address: updatePayload.address
+                };
+
+                syncDashboardUI();
+                navigateTo('screen-dashboard');
+                showSnackbar("Data personal siswa berhasil disimpan!");
+            } catch (err) {
+                showSnackbar(err.message || "Gagal menyimpan biodata.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg><span>Simpan Perubahan Data</span>`;
+            }
+        }
+
+        // =========================================================================
+        // 8. PANEL ADMIN TU (SUPABASE AUTH, UPDATE BAYAR, RIWAYAT TX, EXCEL)
+        // =========================================================================
+        function openAdminLoginModal() {
+            document.getElementById('admin-login-error').classList.add('hidden');
+            document.getElementById('admin-login-modal').classList.remove('hidden');
+        }
+
+        function closeAdminLoginModal() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
+        }
+
+        async function handleAdminLogin(event) {
+            event.preventDefault();
+            const errEl = document.getElementById('admin-login-error');
+            const btn = document.getElementById('btn-admin-login-submit');
+            errEl.classList.add('hidden');
+
+            if (!isSupabaseConnected || !supabaseClient) {
+                errEl.textContent = "Koneksi database Supabase belum diatur. Ketuk logo sekolah 7x untuk mengatur.";
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const email = document.getElementById('admin-user-input').value.trim();
+            const password = document.getElementById('admin-pass-input').value;
+
+            btn.disabled = true;
+            btn.textContent = "Memverifikasi Admin...";
+
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+
+                closeAdminLoginModal();
+                navigateTo('screen-admin');
+                await loadAdminStudentList();
+                await loadAdminAllTransactions();
+                showSnackbar(`Login Admin berhasil (${data.user.email})`);
+            } catch (err) {
+                errEl.textContent = err.message || "Email atau password Admin salah.";
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Masuk Panel Admin";
+            }
+        }
+
+        function switchAdminTab(tab) {
+            const tabs = {
+                'payments': ['admin-tab-payments', 'admin-content-payments'],
+                'students': ['admin-tab-students', 'admin-content-students'],
+                'transactions': ['admin-tab-transactions', 'admin-content-transactions'],
+                'add-student': ['admin-tab-add-student', 'admin-content-add-student']
+            };
+
+            Object.entries(tabs).forEach(([key, [btnId, contentId]]) => {
+                const btn = document.getElementById(btnId);
+                const content = document.getElementById(contentId);
+                if (!btn || !content) return;
+
+                if (key === tab) {
+                    btn.className = 'py-2 px-1.5 rounded-xl text-[11px] md:text-xs font-bold bg-emerald-600 text-white transition flex items-center justify-center gap-1';
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-2 px-1.5 rounded-xl text-[11px] md:text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1';
+                    content.classList.add('hidden');
+                }
+            });
+
+            if (tab === 'students') {
+                renderAdminStudentsTable();
+            } else if (tab === 'transactions') {
+                loadAdminAllTransactions();
+            }
+        }
+
+        async function loadAdminStudentList() {
+            if (!supabaseClient) return;
+            const selectEl = document.getElementById('admin-student-select');
+            try {
+                const { data, error } = await supabaseClient
+                    .from('students')
+                    .select('*')
+                    .order('full_name', { ascending: true });
+
+                if (error) throw error;
+                adminStudentsCache = data || [];
+
+                selectEl.innerHTML = `<option value="">-- Pilih Siswa (${adminStudentsCache.length} terdaftar) --</option>` +
+                    adminStudentsCache.map(s => {
+                        const statusTag = s.is_active === false ? ' [Tidak Aktif]' : '';
+                        return `<option value="${s.student_id}">${s.full_name} (${s.student_id}) - ${s.class_name || '-'}${statusTag}</option>`;
+                    }).join('');
+
+                renderAdminStudentsTable();
+
+                if (adminSelectedStudentId) {
+                    selectEl.value = adminSelectedStudentId;
+                    await loadAdminStudentPayments(adminSelectedStudentId);
+                }
+            } catch (err) {
+                showSnackbar("Gagal memuat daftar siswa: " + err.message);
+            }
+        }
+
+        function renderAdminStudentsTable() {
+            const tbody = document.getElementById('admin-students-table-body');
+            const summaryBadge = document.getElementById('admin-stu-count-summary');
+            if (!tbody) return;
+
+            const query = (document.getElementById('admin-stu-table-search')?.value || '').toLowerCase().trim();
+            const statusFilter = document.getElementById('admin-stu-status-filter')?.value || 'all';
+
+            const filtered = adminStudentsCache.filter(s => {
+                const isActive = s.is_active !== false;
+                if (statusFilter === 'active' && !isActive) return false;
+                if (statusFilter === 'inactive' && isActive) return false;
+                if (query) {
+                    const hay = `${s.student_id} ${s.full_name} ${s.nickname || ''} ${s.class_name || ''} ${s.phone || ''}`.toLowerCase();
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
+            });
+
+            if (summaryBadge) {
+                const activeCount = adminStudentsCache.filter(s => s.is_active !== false).length;
+                summaryBadge.textContent = `${activeCount} Aktif / ${adminStudentsCache.length} Total`;
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada data siswa yang sesuai filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(s => {
+                const isActive = s.is_active !== false;
+                return `
+                    <tr class="hover:bg-slate-50/90 transition ${!isActive ? 'bg-slate-50/60 opacity-80' : ''}">
+                        <td class="py-3 px-4 font-mono font-bold text-slate-700 whitespace-nowrap">${s.student_id}</td>
+                        <td class="py-3 px-4">
+                            <p class="font-bold text-slate-800">${s.full_name}</p>
+                            <p class="text-[11px] text-slate-400">Panggilan: ${s.nickname || '-'}</p>
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap">${s.class_name || '-'}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">${s.phone || '-'}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                ${isActive ? 'Aktif' : 'Tidak Aktif'}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" onclick="toggleStudentActiveStatus('${s.student_id}', ${!isActive})"
+                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${isActive
+                                        ? 'border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700'
+                                        : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}">
+                                    ${isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                                </button>
+                                <button type="button" onclick="openStudentPaymentsFromTable('${s.student_id}')"
+                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-white transition">
+                                    Tagihan
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function toggleStudentActiveStatus(studentId, nextActiveState) {
+            if (!supabaseClient) return;
+            try {
+                let res = await supabaseClient
+                    .from('students')
+                    .update({ is_active: nextActiveState })
+                    .eq('student_id', studentId)
+                    .select();
+
+                if (res.error && (res.error.code === 'PGRST204' || (res.error.message || '').includes('is_active'))) {
+                    throw new Error("Kolom 'is_active' belum ada di tabel Supabase. Jalankan perintah ALTER TABLE di pengaturan SQL.");
+                }
+                if (res.error) throw res.error;
+
+                const target = adminStudentsCache.find(s => s.student_id === studentId);
+                if (target) target.is_active = nextActiveState;
+
+                await loadAdminStudentList();
+                showSnackbar(`Status siswa ${studentId} diubah menjadi ${nextActiveState ? 'Aktif' : 'Tidak Aktif'}.`);
+            } catch (err) {
+                showSnackbar(err.message || "Gagal mengubah status keaktifan siswa.");
+            }
+        }
+
+        async function openStudentPaymentsFromTable(studentId) {
+            adminSelectedStudentId = studentId;
+            switchAdminTab('payments');
+            const selectEl = document.getElementById('admin-student-select');
+            if (selectEl) selectEl.value = studentId;
+            await loadAdminStudentPayments(studentId);
+        }
+
+        async function loadAdminStudentPayments(studentId) {
+            adminSelectedStudentId = studentId;
+            const editor = document.getElementById('admin-payment-editor');
+            if (!studentId) {
+                editor.classList.add('hidden');
+                return;
+            }
+            editor.classList.remove('hidden');
+
+            try {
+                const [{ data: sppRows }, { data: bldRows }] = await Promise.all([
+                    supabaseClient.from('spp_payments').select('*').eq('student_id', studentId),
+                    supabaseClient.from('building_installments').select('*').eq('student_id', studentId).order('id', { ascending: true })
+                ]);
+
+                const sortedSpp = sortSppAscending(sppRows || []);
+                const sppContainer = document.getElementById('admin-spp-list');
+                sppContainer.innerHTML = sortedSpp.length === 0
+                    ? `<p class="text-xs text-slate-400">Belum ada tagihan SPP.</p>`
+                    : sortedSpp.map(item => {
+                        const isPaid = item.status === 'paid';
+                        const isPending = item.status === 'pending';
+                        return `
+                            <div class="p-2.5 rounded-xl border ${isPending ? 'border-amber-300 bg-amber-50/70' : 'border-slate-100 bg-slate-50'} flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-bold text-slate-800">${item.month_label}</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-slate-200 font-mono text-[10px] font-bold">${item.unique_code || '-'}</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">${formatRupiah(item.amount)} • ${isPaid ? 'Lunas' : isPending ? 'Menunggu Verifikasi' : 'Belum Bayar'}</p>
+                                </div>
+                                <button type="button" onclick="toggleAdminPaymentStatus('spp_payments', ${item.id}, '${isPaid ? 'unpaid' : 'paid'}')"
+                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${isPaid ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white shadow-sm'}">
+                                    ${isPaid ? 'Batal Lunas' : 'Verifikasi Lunas'}
+                                </button>
+                            </div>
+                        `;
+                    }).join('');
+
+                const bldContainer = document.getElementById('admin-building-list');
+                bldContainer.innerHTML = (!bldRows || bldRows.length === 0)
+                    ? `<p class="text-xs text-slate-400">Belum ada pengajuan cicilan uang gedung.</p>`
+                    : bldRows.map((item, idx) => {
+                        const isPaid = item.status === 'paid';
+                        const bldTitle = item.installment_label || item.title || `Cicilan Gedung #${idx + 1}`;
+                        return `
+                            <div class="p-2.5 rounded-xl border ${!isPaid ? 'border-amber-300 bg-amber-50/70' : 'border-slate-100 bg-slate-50'} flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-bold text-slate-800">${bldTitle}</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-amber-100 font-mono text-[10px] font-bold text-amber-900">${item.unique_code || '-'}</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">${formatRupiah(item.amount)} • ${isPaid ? 'Lunas' : 'Menunggu Verifikasi'}</p>
+                                </div>
+                                <button type="button" onclick="toggleAdminPaymentStatus('building_installments', ${item.id}, '${isPaid ? 'pending' : 'paid'}')"
+                                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${isPaid ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white shadow-sm'}">
+                                    ${isPaid ? 'Batal Lunas' : 'Verifikasi Lunas'}
+                                </button>
+                            </div>
+                        `;
+                    }).join('');
+            } catch (err) {
+                showSnackbar("Gagal memuat tagihan siswa: " + err.message);
+            }
+        }
+
+        async function toggleAdminPaymentStatus(tableName, rowId, nextStatus) {
+            if (!supabaseClient) return;
+            try {
+                const todayStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                const payload = nextStatus === 'paid'
+                    ? { status: 'paid', paid_date: `Lunas ${todayStr}`, method: 'Transfer / TU' }
+                    : { status: nextStatus, paid_date: '-', method: '-' };
+
+                const { error } = await supabaseClient.from(tableName).update(payload).eq('id', rowId);
+                if (error) throw error;
+
+                showSnackbar(nextStatus === 'paid' ? "Pembayaran diverifikasi Lunas!" : "Status pembayaran dikembalikan.");
+                if (adminSelectedStudentId) await loadAdminStudentPayments(adminSelectedStudentId);
+                await loadAdminAllTransactions();
+            } catch (err) {
+                showSnackbar("Gagal memperbarui pembayaran: " + err.message);
+            }
+        }
+
+        async function generateSemester2SppForStudent() {
+            if (!adminSelectedStudentId || !supabaseClient) return;
+            try {
+                const { data: existingSpp } = await supabaseClient
+                    .from('spp_payments')
+                    .select('month_label, amount, unique_code')
+                    .eq('student_id', adminSelectedStudentId);
+
+                const existingLabels = new Set((existingSpp || []).map(r => r.month_label.toLowerCase()));
+                const existingCodes = new Set((existingSpp || []).map(r => r.unique_code));
+                const defaultAmount = (existingSpp && existingSpp[0]) ? Number(existingSpp[0].amount) : 350000;
+
+                const sem2Months = ['Januari 2027', 'Februari 2027', 'Maret 2027', 'April 2027', 'Mei 2027', 'Juni 2027'];
+                const toInsert = sem2Months
+                    .filter(m => !existingLabels.has(m.toLowerCase()))
+                    .map(m => ({
+                        student_id: adminSelectedStudentId,
+                        month_label: m,
+                        amount: defaultAmount,
+                        status: 'unpaid',
+                        paid_date: '-',
+                        method: '-',
+                        unique_code: generateUniqueAlphaCode(existingCodes)
+                    }));
+
+                if (toInsert.length === 0) {
+                    showSnackbar("Semua bulan Semester II (Jan–Jun 2027) sudah tersedia.");
+                    return;
+                }
+
+                const { error } = await supabaseClient.from('spp_payments').insert(toInsert);
+                if (error) throw error;
+
+                showSnackbar(`${toInsert.length} bulan SPP Semester II berhasil ditambahkan!`);
+                await loadAdminStudentPayments(adminSelectedStudentId);
+            } catch (err) {
+                showSnackbar("Gagal generate SPP Semester II: " + err.message);
+            }
+        }
+
+        async function loadAdminAllTransactions() {
+            if (!supabaseClient) return;
+            try {
+                const [{ data: students }, { data: sppRows }, { data: bldRows }] = await Promise.all([
+                    supabaseClient.from('students').select('student_id, full_name, class_name'),
+                    supabaseClient.from('spp_payments').select('*').in('status', ['paid', 'pending']),
+                    supabaseClient.from('building_installments').select('*')
+                ]);
+
+                const stuMap = {};
+                (students || []).forEach(s => { stuMap[s.student_id] = s; });
+
+                const combined = [];
+                (sppRows || []).forEach(r => {
+                    const stu = stuMap[r.student_id] || {};
+                    combined.push({
+                        table: 'spp_payments',
+                        dbId: r.id,
+                        type: 'spp',
+                        studentId: r.student_id,
+                        studentName: stu.full_name || r.student_id,
+                        title: `SPP ${r.month_label}`,
+                        amount: Number(r.amount) || 0,
+                        status: r.status,
+                        dateInfo: r.paid_date || '-',
+                        uniqueCode: r.unique_code || '------',
+                        sortKey: r.id
+                    });
+                });
+
+                (bldRows || []).forEach((r, idx) => {
+                    const stu = stuMap[r.student_id] || {};
+                    combined.push({
+                        table: 'building_installments',
+                        dbId: r.id,
+                        type: 'building',
+                        studentId: r.student_id,
+                        studentName: stu.full_name || r.student_id,
+                        title: r.installment_label || r.title || `Cicilan Gedung #${idx + 1}`,
+                        amount: Number(r.amount) || 0,
+                        status: r.status,
+                        dateInfo: r.paid_date || '-',
+                        uniqueCode: r.unique_code || '------',
+                        sortKey: r.id + 100000
+                    });
+                });
+
+                // Urutkan transaksi terbaru di paling atas (status pending diprioritaskan lalu ID terbesar)
+                combined.sort((a, b) => {
+                    if (a.status === 'pending' && b.status !== 'pending') return -1;
+                    if (b.status === 'pending' && a.status !== 'pending') return 1;
+                    return b.dbId - a.dbId;
+                });
+
+                adminAllTransactionsCache = combined;
+                const pendingCount = combined.filter(tx => tx.status === 'pending').length;
+
+                const badge = document.getElementById('admin-pending-badge');
+                const alertBox = document.getElementById('admin-pending-alert');
+                const alertText = document.getElementById('admin-pending-alert-text');
+                if (pendingCount > 0) {
+                    if (badge) {
+                        badge.textContent = pendingCount;
+                        badge.classList.remove('hidden');
+                    }
+                    if (alertBox) alertBox.classList.remove('hidden');
+                    if (alertText) alertText.textContent = `${pendingCount} pembayaran menunggu verifikasi.`;
+                } else {
+                    if (badge) badge.classList.add('hidden');
+                    if (alertBox) alertBox.classList.add('hidden');
+                }
+
+                renderAdminTransactionsList();
+            } catch (err) {
+                console.error("Gagal memuat riwayat transaksi:", err);
+            }
+        }
+
+        function renderAdminTransactionsList() {
+            const container = document.getElementById('admin-transactions-list');
+            if (!container) return;
+
+            const query = (document.getElementById('admin-tx-search')?.value || '').toLowerCase().trim();
+            const filter = document.getElementById('admin-tx-filter')?.value || 'all';
+
+            const filtered = adminAllTransactionsCache.filter(tx => {
+                if (filter === 'pending' && tx.status !== 'pending') return false;
+                if (filter === 'spp' && tx.type !== 'spp') return false;
+                if (filter === 'building' && tx.type !== 'building') return false;
+                if (query) {
+                    const hay = `${tx.studentName} ${tx.studentId} ${tx.uniqueCode} ${tx.title}`.toLowerCase();
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="bg-white p-5 rounded-2xl text-center text-xs text-slate-400">Tidak ada transaksi yang sesuai filter.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(tx => {
+                const isPending = tx.status === 'pending';
+                return `
+                    <div class="bg-white p-3.5 rounded-2xl shadow-android border ${isPending ? 'border-amber-300' : 'border-slate-100'} space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${tx.type === 'spp' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">
+                                        ${tx.type === 'spp' ? 'SPP' : 'GEDUNG'}
+                                    </span>
+                                    <span class="font-mono text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-slate-800">${tx.uniqueCode}</span>
+                                </div>
+                                <h4 class="text-xs font-bold text-slate-800 mt-1">${tx.studentName} <span class="font-normal text-slate-400">(${tx.studentId})</span></h4>
+                                <p class="text-[11px] text-slate-600">${tx.title} • <strong>${formatRupiah(tx.amount)}</strong></p>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPending ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">
+                                ${isPending ? 'Menunggu' : 'Lunas'}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+                            <span class="text-slate-400">${tx.dateInfo}</span>
+                            ${isPending ? `
+                                <button type="button" onclick="toggleAdminPaymentStatus('${tx.table}', ${tx.dbId}, 'paid')"
+                                    class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">
+                                    Verifikasi Lunas
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function handleAdminCreateStudent(event) {
+            event.preventDefault();
+            if (!supabaseClient) return;
+
+            const btn = document.getElementById('btn-create-student');
+            btn.disabled = true;
+            btn.textContent = "Menyimpan Siswa Baru...";
+
+            try {
+                const studentId = document.getElementById('new-stu-id').value.trim();
+                const sppAmount = Number(document.getElementById('new-stu-spp-amount').value) || 350000;
+                const buildingTotal = Number(document.getElementById('new-stu-building-total').value) || 3500000;
+
+                const studentPayload = {
+                    student_id: studentId,
+                    password: document.getElementById('new-stu-pass').value.trim(),
+                    phone: document.getElementById('new-stu-phone').value.trim(),
+                    class_name: document.getElementById('new-stu-class').value.trim(),
+                    full_name: document.getElementById('new-stu-fullname').value.trim(),
+                    nickname: document.getElementById('new-stu-nickname').value.trim(),
+                    child_order: parseInt(document.getElementById('new-stu-order').value, 10) || 1,
+                    birth_place_date: document.getElementById('new-stu-birth').value.trim(),
+                    religion: document.getElementById('new-stu-religion').value,
+                    father_name: document.getElementById('new-stu-father').value.trim(),
+                    father_job: document.getElementById('new-stu-father-job').value.trim(),
+                    mother_name: document.getElementById('new-stu-mother').value.trim(),
+                    mother_job: document.getElementById('new-stu-mother-job').value.trim(),
+                    address: document.getElementById('new-stu-address').value.trim(),
+                    total_building_fee: buildingTotal,
+                    is_active: true
+                };
+
+                let { error: stuErr } = await supabaseClient.from('students').insert([studentPayload]);
+                if (stuErr && (stuErr.code === 'PGRST204' || (stuErr.message || '').includes('is_active'))) {
+                    delete studentPayload.is_active;
+                    const retry = await supabaseClient.from('students').insert([studentPayload]);
+                    stuErr = retry.error;
+                }
+                if (stuErr) throw stuErr;
+
+                const months = [
+                    'Juli 2026', 'Agustus 2026', 'September 2026', 'Oktober 2026', 'November 2026', 'Desember 2026',
+                    'Januari 2027', 'Februari 2027', 'Maret 2027', 'April 2027', 'Mei 2027', 'Juni 2027'
+                ];
+                const usedCodes = new Set();
+                const sppRows = months.map(m => ({
+                    student_id: studentId,
+                    month_label: m,
+                    amount: sppAmount,
+                    status: 'unpaid',
+                    paid_date: '-',
+                    method: '-',
+                    unique_code: generateUniqueAlphaCode(usedCodes)
+                }));
+
+                const { error: sppErr } = await supabaseClient.from('spp_payments').insert(sppRows);
+                if (sppErr) throw sppErr;
+
+                document.getElementById('admin-add-student-form').reset();
+                adminSelectedStudentId = studentId;
+                await loadAdminStudentList();
+                switchAdminTab('payments');
+                showSnackbar(`Siswa ${studentPayload.full_name} & 12 bulan SPP berhasil dibuat!`);
+            } catch (err) {
+                showSnackbar("Gagal mendaftarkan siswa: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Simpan Siswa & Buat Tagihan SPP (Jul–Jun)";
+            }
+        }
+
+        function downloadStudentImportTemplate() {
+            if (!window.XLSX) {
+                showSnackbar("Library Excel belum siap.");
+                return;
+            }
+
+            const sampleRows = [
+                {
+                    'ID_Siswa': 'TK2026021',
+                    'Password': '123456',
+                    'No_HP_OrangTua': '081255001122',
+                    'Kelompok_Kelas': 'Kelompok A - Pelangi',
+                    'Nama_Lengkap': 'Aisyah Putri Ramadhani',
+                    'Nama_Panggilan': 'Aisyah',
+                    'Tempat_Tanggal_Lahir': 'Balikpapan, 12 Maret 2021',
+                    'Agama': 'Islam',
+                    'Anak_Ke': 1,
+                    'Nama_Ayah': 'Budi Santoso',
+                    'Pekerjaan_Ayah': 'Karyawan Swasta',
+                    'Nama_Ibu': 'Siti Aminah',
+                    'Pekerjaan_Ibu': 'Ibu Rumah Tangga',
+                    'Alamat_Lengkap': 'Jl. Marsma R. Iswahyudi RT 12 No. 45, Sepinggan, Balikpapan Selatan',
+                    'Tarif_SPP_Bulanan': 350000,
+                    'Total_Uang_Gedung': 3500000
+                },
+                {
+                    'ID_Siswa': 'TK2026022',
+                    'Password': '123456',
+                    'No_HP_OrangTua': '081344998877',
+                    'Kelompok_Kelas': 'Kelompok B - Bintang',
+                    'Nama_Lengkap': 'Matthew Wijaya',
+                    'Nama_Panggilan': 'Matthew',
+                    'Tempat_Tanggal_Lahir': 'Balikpapan, 24 Agustus 2020',
+                    'Agama': 'Kristen Protestan',
+                    'Anak_Ke': 2,
+                    'Nama_Ayah': 'Hendra Wijaya',
+                    'Pekerjaan_Ayah': 'Wiraswasta',
+                    'Nama_Ibu': 'Linda Kusuma',
+                    'Pekerjaan_Ibu': 'Guru',
+                    'Alamat_Lengkap': 'Perumahan Balikpapan Baru Blok D2 No. 10, Damai Baru, Balikpapan Selatan',
+                    'Tarif_SPP_Bulanan': 350000,
+                    'Total_Uang_Gedung': 3500000
+                }
+            ];
+
+            const guideRows = [
+                { 'Kolom': 'ID_Siswa', 'Wajib': 'Ya (Unik)', 'Keterangan': 'Nomor induk/ID login siswa. Tidak boleh sama dengan siswa lain.' },
+                { 'Kolom': 'Password', 'Wajib': 'Ya', 'Keterangan': 'Kata sandi awal untuk login wali murid (default jika kosong: 123456).' },
+                { 'Kolom': 'No_HP_OrangTua', 'Wajib': 'Ya', 'Keterangan': 'Nomor HP aktif orang tua (bisa dipakai sebagai username alternatif login).' },
+                { 'Kolom': 'Kelompok_Kelas', 'Wajib': 'Ya', 'Keterangan': 'Contoh: Kelompok A - Pelangi atau Kelompok B - Bintang.' },
+                { 'Kolom': 'Nama_Lengkap', 'Wajib': 'Ya', 'Keterangan': 'Nama lengkap peserta didik.' },
+                { 'Kolom': 'Nama_Panggilan', 'Wajib': 'Ya', 'Keterangan': 'Nama panggilan anak (tampil di header dashboard).' },
+                { 'Kolom': 'Tempat_Tanggal_Lahir', 'Wajib': 'Opsional', 'Keterangan': 'Format disarankan: Kota, DD Bulan YYYY (agar usia terhitung otomatis).' },
+                { 'Kolom': 'Agama', 'Wajib': 'Opsional', 'Keterangan': 'Islam / Kristen Protestan / Katolik / Hindu / Buddha / Khonghucu.' },
+                { 'Kolom': 'Anak_Ke', 'Wajib': 'Opsional', 'Keterangan': 'Angka urutan anak dalam keluarga (default: 1).' },
+                { 'Kolom': 'Nama_Ayah & Pekerjaan_Ayah', 'Wajib': 'Opsional', 'Keterangan': 'Biodata ayah kandung/wali.' },
+                { 'Kolom': 'Nama_Ibu & Pekerjaan_Ibu', 'Wajib': 'Opsional', 'Keterangan': 'Biodata ibu kandung/wali.' },
+                { 'Kolom': 'Alamat_Lengkap', 'Wajib': 'Opsional', 'Keterangan': 'Alamat domisili lengkap beserta RT/Kelurahan.' },
+                { 'Kolom': 'Tarif_SPP_Bulanan', 'Wajib': 'Ya', 'Keterangan': 'Angka tanpa titik/Rp (contoh: 350000). Sistem otomatis membuat 12 bulan SPP (Jul–Jun) + Kode Unik.' },
+                { 'Kolom': 'Total_Uang_Gedung', 'Wajib': 'Ya', 'Keterangan': 'Angka tanpa titik/Rp (contoh: 3500000).' }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            const wsTemplate = XLSX.utils.json_to_sheet(sampleRows);
+            wsTemplate['!cols'] = [
+                { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 24 },
+                { wch: 26 }, { wch: 16 }, { wch: 26 }, { wch: 18 },
+                { wch: 10 }, { wch: 22 }, { wch: 20 }, { wch: 22 },
+                { wch: 20 }, { wch: 42 }, { wch: 18 }, { wch: 18 }
+            ];
+            XLSX.utils.book_append_sheet(wb, wsTemplate, 'Template_Siswa_Baru');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(guideRows), 'Panduan_Pengisian');
+
+            XLSX.writeFile(wb, 'Template_Import_Siswa_TK_Pelangi.xlsx');
+            showSnackbar("Template Excel berhasil diunduh!");
+        }
+
+        async function handleImportStudentsExcel() {
+            const fileInput = document.getElementById('excel-import-file');
+            const resultBox = document.getElementById('excel-import-result');
+            const btn = document.getElementById('btn-import-excel-students');
+
+            if (!supabaseClient || !window.XLSX) {
+                showSnackbar("Koneksi Supabase atau library Excel belum siap.");
+                return;
+            }
+            if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+                showSnackbar("Pilih file Excel (.xlsx / .xls) terlebih dahulu.");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            btn.disabled = true;
+            btn.textContent = "Memproses Excel...";
+            resultBox.classList.add('hidden');
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+                const firstSheetName = workbook.SheetNames[0];
+                const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheetName], { defval: '' });
+
+                if (!rawRows || rawRows.length === 0) {
+                    throw new Error("Sheet pertama pada file Excel kosong.");
+                }
+
+                // Normalisasi nama header kolom agar fleksibel terhadap spasi/huruf besar
+                const normalizeRow = (row) => {
+                    const out = {};
+                    Object.keys(row).forEach(k => {
+                        const cleanKey = k.toString().trim().toLowerCase().replace(/[\s\-]+/g, '_');
+                        out[cleanKey] = row[k];
+                    });
+                    return out;
+                };
+
+                const studentsToInsert = [];
+                const allSppRows = [];
+                const months = [
+                    'Juli 2026', 'Agustus 2026', 'September 2026', 'Oktober 2026', 'November 2026', 'Desember 2026',
+                    'Januari 2027', 'Februari 2027', 'Maret 2027', 'April 2027', 'Mei 2027', 'Juni 2027'
+                ];
+                const seenIdsInFile = new Set();
+                let skippedCount = 0;
+
+                rawRows.forEach((raw) => {
+                    const r = normalizeRow(raw);
+                    const studentId = String(r.id_siswa || r.student_id || '').trim();
+                    const fullName = String(r.nama_lengkap || r.full_name || '').trim();
+
+                    if (!studentId || !fullName || seenIdsInFile.has(studentId)) {
+                        skippedCount++;
+                        return;
+                    }
+                    seenIdsInFile.add(studentId);
+
+                    const nickname = String(r.nama_panggilan || r.nickname || fullName.split(' ')[0]).trim();
+                    const sppAmount = Number(String(r.tarif_spp_bulanan || r.spp || 350000).replace(/[^\d]/g, '')) || 350000;
+                    const buildingTotal = Number(String(r.total_uang_gedung || r.uang_gedung || 3500000).replace(/[^\d]/g, '')) || 3500000;
+
+                    studentsToInsert.push({
+                        student_id: studentId,
+                        password: String(r.password || '123456').trim() || '123456',
+                        phone: String(r.no_hp_orangtua || r.no_hp || r.phone || '').trim(),
+                        class_name: String(r.kelompok_kelas || r.kelas || r.class_name || 'Kelompok A').trim(),
+                        full_name: fullName,
+                        nickname: nickname,
+                        birth_place_date: String(r.tempat_tanggal_lahir || r.ttl || '').trim(),
+                        religion: String(r.agama || r.religion || 'Islam').trim() || 'Islam',
+                        child_order: parseInt(r.anak_ke || r.child_order || 1, 10) || 1,
+                        father_name: String(r.nama_ayah || r.father_name || '').trim(),
+                        father_job: String(r.pekerjaan_ayah || r.father_job || '').trim(),
+                        mother_name: String(r.nama_ibu || r.mother_name || '').trim(),
+                        mother_job: String(r.pekerjaan_ibu || r.mother_job || '').trim(),
+                        address: String(r.alamat_lengkap || r.alamat || r.address || '').trim(),
+                        total_building_fee: buildingTotal,
+                        is_active: true
+                    });
+
+                    const usedCodes = new Set();
+                    months.forEach(m => {
+                        allSppRows.push({
+                            student_id: studentId,
+                            month_label: m,
+                            amount: sppAmount,
+                            status: 'unpaid',
+                            paid_date: '-',
+                            method: '-',
+                            unique_code: generateUniqueAlphaCode(usedCodes)
+                        });
+                    });
+                });
+
+                if (studentsToInsert.length === 0) {
+                    throw new Error("Tidak ada baris valid yang ditemukan. Pastikan kolom ID_Siswa dan Nama_Lengkap terisi.");
+                }
+
+                // Simpan batch siswa ke Supabase
+                let { error: stuErr } = await supabaseClient.from('students').insert(studentsToInsert);
+                if (stuErr && (stuErr.code === 'PGRST204' || (stuErr.message || '').includes('is_active'))) {
+                    studentsToInsert.forEach(s => delete s.is_active);
+                    const retry = await supabaseClient.from('students').insert(studentsToInsert);
+                    stuErr = retry.error;
+                }
+                if (stuErr) throw stuErr;
+
+                // Simpan seluruh tagihan SPP 12 bulan per siswa
+                const { error: sppErr } = await supabaseClient.from('spp_payments').insert(allSppRows);
+                if (sppErr) throw sppErr;
+
+                fileInput.value = '';
+                await loadAdminStudentList();
+
+                resultBox.className = 'p-3 rounded-xl text-xs font-medium bg-emerald-100 border border-emerald-300 text-emerald-900';
+                resultBox.textContent = `Berhasil mengimpor ${studentsToInsert.length} siswa baru beserta ${allSppRows.length} tagihan SPP (Jul 2026 – Jun 2027)!` +
+                    (skippedCount > 0 ? ` (${skippedCount} baris kosong/duplikat dilewati).` : '');
+                resultBox.classList.remove('hidden');
+                showSnackbar(`${studentsToInsert.length} siswa berhasil diimpor dari Excel!`);
+            } catch (err) {
+                console.error(err);
+                resultBox.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 border border-rose-200 text-rose-700';
+                resultBox.textContent = `Gagal import Excel: ${err.message}. Pastikan ID_Siswa belum pernah terdaftar sebelumnya.`;
+                resultBox.classList.remove('hidden');
+                showSnackbar("Gagal mengimpor file Excel.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg><span>Upload & Import Siswa</span>`;
+            }
+        }
+
+        async function handleLogout() {
+            currentStudentData = null;
+            adminSelectedStudentId = "";
+            if (supabaseClient) {
+                try {
+                    await supabaseClient.auth.signOut();
+                } catch (e) {
+                    console.warn(e);
+                }
+            }
+            document.getElementById('login-form')?.reset();
+            navigateTo('screen-login');
+            showSnackbar("Anda telah keluar dari akun.");
+        }
+
+        function updateAndroidClock() {
+            const clockEl = document.getElementById('status-clock');
+            if (!clockEl) return;
+            const now = new Date();
+            clockEl.textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initSupabase();
+            updateAndroidClock();
+            setInterval(updateAndroidClock, 30000);
+
+            // Registrasi Service Worker agar web bisa diinstal sebagai aplikasi (PWA) di Android
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.warn('Service Worker belum aktif:', err);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
